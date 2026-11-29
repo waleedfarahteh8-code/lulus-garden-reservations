@@ -1,0 +1,16 @@
+{
+  "name": "Lulus Garden Reservations",
+  "short_name": "Lulus Garden",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f0f2ef",
+  "theme_color": "#173b32",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
