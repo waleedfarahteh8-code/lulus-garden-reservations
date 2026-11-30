@@ -41,34 +41,264 @@ header{background:var(--green);color:white;padding:16px max(18px,calc((100% - 10
  <section class="panel"><div class="listhead"><h3 style="margin:0">Reservations</h3><button class="btn small" id="exportBtn">Export CSV</button></div><div id="reservationList"></div></section>
  <p class="muted">Prototype: reservations are saved on this device/browser. Export a CSV backup regularly.</p>
 </main>
-<script>
-const $=id=>document.getElementById(id);
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-let selectedDate=today(), editingId=null, walkInMode=false;
-let records=JSON.parse(localStorage.getItem('lulusReservations')||'[]');
-const save=()=>localStorage.setItem('lulusReservations',JSON.stringify(records));
-const pretty=d=>new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'});
-function render(){
- $('dateLabel').textContent=pretty(selectedDate);$('dayPicker').value=selectedDate;
- const todays=records.filter(r=>r.date===selectedDate);
- $('count').textContent=todays.length;$('guests').textContent=todays.reduce((s,r)=>s+Number(r.people),0);$('arrived').textContent=todays.filter(r=>r.arrived).length;
- const q=$('search').value.trim().toLowerCase();
- const shown=todays.filter(r=>!q||r.guest.toLowerCase().includes(q)||r.phone.toLowerCase().includes(q));
- $('reservationList').innerHTML=shown.length?shown.sort((a,b)=>a.time.localeCompare(b.time)).map(r=>`
- <article class="reservation"><div><div class="res-name">${esc(r.guest)} ${r.arrived?'<span class="status">Arrived</span>':''}</div><div class="res-meta">${r.time} · ${r.people} guests · ${r.phone}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div>
- <div class="res-actions"><button class="btn small" onclick="editRecord('${r.id}')">Edit</button><button class="btn small" onclick="markArrived('${r.id}')">${r.arrived?'Undo arrival':'Mark arrived'}</button><button class="btn small danger" onclick="deleteRecord('${r.id}')">Delete</button></div></article>`).join(''):'<div class="empty">No reservations for this date.</div>';
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+  getDatabase,
+  ref,
+  onValue,
+  set,
+  update,
+  remove,
+  push
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDqHYXnLRpTr1FHLx8ReOKB0rJJLHn7eck",
+  authDomain: "lulus-garden-reservation.firebaseapp.com",
+  databaseURL: "https://lulus-garden-reservation-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "lulus-garden-reservation",
+  storageBucket: "lulus-garden-reservation.firebasestorage.app",
+  messagingSenderId: "722043860359",
+  appId: "1:722043860359:web:edfba3a26e3bcd94da4f22",
+  measurementId: "G-845Q72Y8VJ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const reservationsRef = ref(db, "reservations");
+
+const $ = id => document.getElementById(id);
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+let selectedDate = today();
+let editingId = null;
+let walkInMode = false;
+let records = [];
+
+const pretty = d =>
+  new Date(d + 'T12:00:00').toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
 }
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openForm(walk=false,r=null){walkInMode=walk;editingId=r?.id||null;$('formTitle').textContent=r?'Edit Reservation':walk?'New Walk-in':'New Reservation';$('guest').value=r?.guest||'';$('phone').value=r?.phone||'';$('resDate').value=r?.date||selectedDate;$('time').value=r?.time||'19:00';$('people').value=r?.people||2;$('table').value=r?.table||'';$('notes').value=r?.notes||'';$('formPanel').classList.remove('hidden');$('guest').focus();$('formPanel').scrollIntoView({behavior:'smooth',block:'start'})}
-$('newBtn').onclick=()=>openForm();$('walkBtn').onclick=()=>openForm(true);$('cancelBtn').onclick=()=>$('formPanel').classList.add('hidden');
-$('reservationForm').onsubmit=e=>{e.preventDefault();const r={id:editingId||String(Date.now()),guest:$('guest').value.trim(),phone:$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),notes:$('notes').value.trim(),arrived:editingId?(records.find(x=>x.id===editingId)?.arrived||false):false,walkIn:walkInMode};if(editingId)records=records.map(x=>x.id===editingId?r:x);else records.push(r);save();selectedDate=r.date;$('formPanel').classList.add('hidden');$('reservationForm').reset();render()};
-window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(false,r)};
-window.markArrived=id=>{records=records.map(r=>r.id===id?{...r,arrived:!r.arrived}:r);save();render()};
-window.deleteRecord=id=>{if(confirm('Delete this reservation?')){records=records.filter(r=>r.id!==id);save();render()}};
-$('prevDay').onclick=()=>shift(-1);$('nextDay').onclick=()=>shift(1);function shift(n){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+n);selectedDate=today.call(null);selectedDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;render()}
-$('dayPicker').onchange=e=>{selectedDate=e.target.value;render()};$('search').oninput=render;
-$('exportBtn').onclick=()=>{const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No'])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`lulus-reservations-${selectedDate}.csv`;a.click();URL.revokeObjectURL(a.href)};
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+
+function render() {
+  $('dateLabel').textContent = pretty(selectedDate);
+  $('dayPicker').value = selectedDate;
+
+  const todays = records.filter(r => r.date === selectedDate);
+
+  $('count').textContent = todays.length;
+  $('guests').textContent = todays.reduce((s,r) => s + Number(r.people || 0), 0);
+  $('arrived').textContent = todays.filter(r => r.arrived).length;
+
+  const q = $('search').value.trim().toLowerCase();
+
+  const shown = todays
+    .filter(r =>
+      !q ||
+      String(r.guest || '').toLowerCase().includes(q) ||
+      String(r.phone || '').toLowerCase().includes(q)
+    )
+    .sort((a,b) => a.time.localeCompare(b.time));
+
+  $('reservationList').innerHTML = shown.length
+    ? shown.map(r => `
+      <article class="reservation">
+        <div>
+          <div class="res-name">
+            ${esc(r.guest)}
+            ${r.arrived ? '<span class="status">Arrived</span>' : ''}
+          </div>
+          <div class="res-meta">
+            ${esc(r.time)} · ${esc(r.people)} guests · ${esc(r.phone)}
+            ${r.table ? ' · Table ' + esc(r.table) : ''}
+          </div>
+          ${r.notes ? `<div class="res-meta">${esc(r.notes)}</div>` : ''}
+        </div>
+        <div class="res-actions">
+          <button class="btn small" onclick="editRecord('${esc(r.id)}')">Edit</button>
+          <button class="btn small" onclick="markArrived('${esc(r.id)}')">
+            ${r.arrived ? 'Undo arrival' : 'Mark arrived'}
+          </button>
+          <button class="btn small danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button>
+        </div>
+      </article>
+    `).join('')
+    : '<div class="empty">No reservations for this date.</div>';
+}
+
+// Live synchronization between all devices
+onValue(reservationsRef, snapshot => {
+  const data = snapshot.val() || {};
+  records = Object.entries(data).map(([id, r]) => ({
+    ...r,
+    id
+  }));
+  render();
+}, error => {
+  alert('Firebase connection error: ' + error.message);
+});
+
+function openForm(walk = false, r = null) {
+  walkInMode = walk;
+  editingId = r?.id || null;
+
+  $('formTitle').textContent =
+    r ? 'Edit Reservation' : walk ? 'New Walk-in' : 'New Reservation';
+
+  $('guest').value = r?.guest || '';
+  $('phone').value = r?.phone || '';
+  $('resDate').value = r?.date || selectedDate;
+  $('time').value = r?.time || '19:00';
+  $('people').value = r?.people || 2;
+  $('table').value = r?.table || '';
+  $('notes').value = r?.notes || '';
+
+  $('formPanel').classList.remove('hidden');
+  $('guest').focus();
+  $('formPanel').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+$('newBtn').onclick = () => openForm();
+$('walkBtn').onclick = () => openForm(true);
+$('cancelBtn').onclick = () => {
+  $('formPanel').classList.add('hidden');
+};
+
+$('reservationForm').onsubmit = async e => {
+  e.preventDefault();
+
+  const r = {
+    guest: $('guest').value.trim(),
+    phone: $('phone').value.trim(),
+    date: $('resDate').value,
+    time: $('time').value,
+    people: Number($('people').value),
+    table: $('table').value.trim(),
+    notes: $('notes').value.trim(),
+    arrived: editingId
+      ? records.find(x => x.id === editingId)?.arrived || false
+      : false,
+    walkIn: editingId
+      ? records.find(x => x.id === editingId)?.walkIn || false
+      : walkInMode
+  };
+
+  try {
+    if (editingId) {
+      await update(ref(db, 'reservations/' + editingId), r);
+    } else {
+      const newRef = push(reservationsRef);
+      await set(newRef, r);
+    }
+
+    selectedDate = r.date;
+    $('formPanel').classList.add('hidden');
+    $('reservationForm').reset();
+    editingId = null;
+    render();
+
+  } catch (error) {
+    alert('Could not save reservation: ' + error.message);
+  }
+};
+
+window.editRecord = id => {
+  const r = records.find(x => x.id === id);
+  if (r) openForm(false, r);
+};
+
+window.markArrived = async id => {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+
+  try {
+    await update(ref(db, 'reservations/' + id), {
+      arrived: !r.arrived
+    });
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+window.deleteRecord = async id => {
+  if (!confirm('Delete this reservation?')) return;
+
+  try {
+    await remove(ref(db, 'reservations/' + id));
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+function shift(n) {
+  const d = new Date(selectedDate + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+
+  selectedDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  render();
+}
+
+$('prevDay').onclick = () => shift(-1);
+$('nextDay').onclick = () => shift(1);
+
+$('dayPicker').onchange = e => {
+  selectedDate = e.target.value;
+  render();
+};
+
+$('search').oninput = render;
+
+$('exportBtn').onclick = () => {
+  const rows = [
+    ['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived'],
+    ...records
+      .filter(r => r.date === selectedDate)
+      .map(r => [
+        r.date, r.time, r.guest, r.phone,
+        r.people, r.table, r.notes,
+        r.arrived ? 'Yes' : 'No'
+      ])
+  ];
+
+  const csv = rows.map(row =>
+    row.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(',')
+  ).join('\r\n');
+
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(
+    new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'})
+  );
+  a.download = `lulus-reservations-${selectedDate}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+
 render();
 </script>
+
 </body></html>
