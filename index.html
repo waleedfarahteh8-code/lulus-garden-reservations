@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-:root{--green:#173b32;--green2:#285b4c;--cream:#f6f4ef;--ink:#202823;--muted:#68736d;--line:#e5e7e2;--red:#a64b3f}
+:root{--green:#173b32;--green2:#285b4c;--cream:#f6f4ef;--ink:#202823;--muted:#68736d;--line:#e5e7e2;--red:#a64b3f;--yellow:#e7bd4c}
 *{box-sizing:border-box}body{margin:0;background:#f0f2ef;color:var(--ink);font:15px system-ui,-apple-system,"Segoe UI",sans-serif}
 header{background:var(--green);color:white;padding:16px max(18px,calc((100% - 1050px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font-weight:800;letter-spacing:1.5px}.online{font-size:12px;color:#c8e7d3}.wrap{max-width:1050px;margin:22px auto;padding:0 16px}
@@ -32,30 +32,50 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .wide{grid-column:1/-1}.hidden{display:none!important}
 .listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .reservation{margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:12px}
+.reservation.cancelled{border:2px solid #c94b42;background:#fff5f4}
 .res-name{font-weight:750;font-size:16px}.res-meta{color:var(--muted);font-size:13px;margin-top:5px}
 .res-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:center;gap:6px}
 .small{padding:7px 9px;font-size:12px}.danger{color:#a33;border-color:#e5c6c2}
 .status{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf4ef;color:#276044;font-size:11px;margin-inline-start:6px}
+.status.cancelled-tag{background:#f9d9d6;color:#9d2922}.status.waiting-tag{background:#fff0c2;color:#795500}
 .empty{text-align:center;color:var(--muted);padding:24px}
 .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
+.legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
+.floor-map{display:grid;gap:10px}
+.map-zone{border:1px dashed #cbd4cd;border-radius:12px;padding:12px;background:#f8faf7}
+.zone-title{font-size:13px;font-weight:800;letter-spacing:.6px;color:var(--green);margin-bottom:10px}
+.map-tables{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.map-table{min-height:62px;border:0;border-radius:10px;padding:8px 4px;color:#183126;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.map-table small{font-size:10px;font-weight:600}
+.map-table.available{background:#bfe4c9;border:1px solid #83c394}
+.map-table.reserved{background:#efb5ae;border:1px solid #d9796e;color:#742b25}
+.map-table.waiting{background:#ffe39a;border:1px solid #e4bd55;color:#70500a}
+.map-table:disabled{opacity:.9;cursor:default}
+.corridor{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;align-items:stretch}
+.corridor .map-table{min-height:72px;font-size:12px}
+.menu-wrap{position:relative;display:inline-block}
+.menu-button{font-size:20px;line-height:1;padding:5px 10px;min-width:36px}
+.action-menu{position:absolute;right:0;top:100%;z-index:20;min-width:185px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px #0002;border-radius:10px;padding:5px}
+.action-menu button{display:block;width:100%;text-align:left;border:0;background:white;padding:10px;border-radius:7px;color:var(--ink);font:inherit;font-size:13px}
+.action-menu button:hover{background:#f0f4f0}.action-menu button.danger{color:#a33}
 @media(max-width:650px){
 .stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}
 .grid{grid-template-columns:1fr}.wide{grid-column:auto}
 .reservation{grid-template-columns:1fr}.res-actions{justify-content:flex-start}
-.section-title{font-size:23px}
+.section-title{font-size:23px}.map-tables{grid-template-columns:repeat(3,minmax(0,1fr))}
+.corridor{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 </style>
 </head>
 <body>
 <header><div class="brand">LULUS GARDEN</div><div class="online">● Reservation Desk</div></header>
 <main class="wrap">
-
  <div class="actions">
   <button class="btn primary" id="newBtn">＋ New Reservation</button>
   <button class="btn" id="walkBtn">Walk In</button>
   <button class="btn green" id="availableBtn">Available Tables</button>
  </div>
-
  <div class="datebar">
   <button id="prevDay" aria-label="Previous day">‹</button>
   <strong id="dateLabel"></strong>
@@ -69,38 +89,42 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <div><label for="availDate">Date</label><input id="availDate" type="date"></div>
    <div><label for="availTime">Start time</label><input id="availTime" type="time" value="19:00"></div>
    <div><label for="availPeople">Number of guests</label><input id="availPeople" type="number" min="1" max="30" value="2"></div>
-   <div>
-    <label for="availDuration">Reservation duration</label>
-    <select id="availDuration">
-     <option value="2" selected>2 hours</option>
-     <option value="1">1 hour</option>
-    </select>
-   </div>
+   <div><label for="availDuration">Reservation duration</label><select id="availDuration"><option value="2" selected>2 hours</option><option value="1">1 hour</option></select></div>
   </div>
   <div class="muted" style="margin-top:12px">Choose an area</div>
   <div class="area-buttons" id="areaButtons">
-   <button class="btn active" data-area="INSIDE">Inside</button>
-   <button class="btn" data-area="TERRACE">Terrace</button>
-   <button class="btn" data-area="GARDEN">Garden</button>
-   <button class="btn" data-area="STEP LEVEL">Step Level</button>
+   <button class="btn active" data-area="INSIDE">Inside</button><button class="btn" data-area="TERRACE">Terrace</button><button class="btn" data-area="GARDEN">Garden</button><button class="btn" data-area="STEP LEVEL">Step Level</button>
   </div>
   <div id="availableList"></div>
  </section>
 
  <div class="muted">DAILY RESERVATION OPERATIONS</div>
  <h1 class="section-title">Reservations</h1>
-
  <section class="stats">
-  <div class="stat"><strong id="count">0</strong><span class="muted">Reservations & Walk-ins</span></div>
+  <div class="stat"><strong id="count">0</strong><span class="muted">Active Reservations & Walk-ins</span></div>
   <div class="stat"><strong id="guests">0</strong><span class="muted">Expected Guests</span></div>
   <div class="stat"><strong id="arrived">0</strong><span class="muted">Arrived</span></div>
  </section>
 
  <section class="panel">
-  <h3>Quick Search</h3>
-  <input id="search" placeholder="Guest name or phone number">
+  <div class="listhead"><h3 style="margin:0">Floor Map</h3><span class="muted">Selected date · map time</span></div>
+  <div class="grid">
+   <div><label for="mapDate">Date</label><input id="mapDate" type="date"></div>
+   <div><label for="mapTime">Time</label><input id="mapTime" type="time" value="19:00"></div>
+  </div>
+  <div class="area-buttons" id="mapAreaButtons">
+   <button class="btn active" data-map-area="INSIDE">Inside</button><button class="btn" data-map-area="TERRACE">Terrace</button><button class="btn" data-map-area="GARDEN">Garden</button>
+  </div>
+  <div class="map-legend">
+   <span><i class="legend-dot" style="background:#83c394"></i>Available</span>
+   <span><i class="legend-dot" style="background:#d9796e"></i>Reserved</span>
+   <span><i class="legend-dot" style="background:#e4bd55"></i>Waiting / Walk-in</span>
+  </div>
+  <div id="floorMap" class="floor-map"></div>
+  <p class="muted">Tap an available table to start a reservation for that table.</p>
  </section>
 
+ <section class="panel"><h3>Quick Search</h3><input id="search" placeholder="Guest name or phone number"></section>
  <section class="panel hidden" id="formPanel">
   <h3 id="formTitle">New Reservation</h3>
   <form id="reservationForm" class="grid">
@@ -109,45 +133,22 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <div><label for="resDate">Date *</label><input id="resDate" type="date" required></div>
    <div><label for="time">Time *</label><input id="time" type="time" required></div>
    <div><label for="people">Number of guests *</label><input id="people" type="number" min="1" max="100" value="2" required></div>
-   <div>
-    <label for="duration">Duration</label>
-    <select id="duration">
-     <option value="2" selected>2 hours</option>
-     <option value="1">1 hour</option>
-    </select>
-   </div>
+   <div><label for="duration">Duration</label><select id="duration"><option value="2" selected>2 hours</option><option value="1">1 hour</option></select></div>
    <div><label for="table">Table (optional)</label><input id="table" placeholder="e.g. 12"></div>
    <div class="wide"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" placeholder="Special requests, occasion, etc."></textarea></div>
-   <div class="wide form-actions">
-    <button type="button" class="btn" id="cancelBtn">Cancel</button>
-    <button class="btn green" type="submit">Save Reservation</button>
-   </div>
+   <div class="wide form-actions"><button type="button" class="btn" id="cancelBtn">Cancel</button><button class="btn green" type="submit">Save Reservation</button></div>
   </form>
  </section>
-
  <section class="panel">
-  <div class="listhead">
-   <h3 style="margin:0">Reservations</h3>
-   <button class="btn small" id="exportBtn">Export CSV</button>
-  </div>
+  <div class="listhead"><h3 style="margin:0">Reservations</h3><button class="btn small" id="exportBtn">Export CSV</button></div>
   <div id="reservationList"></div>
  </section>
-
  <p class="muted">Live sync enabled — reservations are shared across devices. Export a CSV backup regularly.</p>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-
-import {
-  getDatabase,
-  ref,
-  onValue,
-  set,
-  update,
-  remove,
-  push
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, update, remove, push } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDqHYXnLRpTr1FHLx8ReOKB0rJJLHn7eck",
@@ -159,414 +160,186 @@ const firebaseConfig = {
   appId: "1:722043860359:web:edfba3a26e3bcd94da4f22",
   measurementId: "G-845Q72Y8VJ"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const reservationsRef = ref(db, "reservations");
-
 const $ = id => document.getElementById(id);
-
 const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 };
-
-let selectedDate = today();
-let editingId = null;
-let walkInMode = false;
-let records = [];
-let selectedArea = 'INSIDE';
+let selectedDate = today(), editingId = null, walkInMode = false, records = [];
+let selectedArea = 'INSIDE', mapArea = 'INSIDE';
 
 const tableCatalog = {
-  INSIDE: [
-    ...Array.from({length:5}, (_,i)=>({id:String(i+1),base:4,max:4})),
-    ...[6,7].map(id=>({id:String(id),base:2,max:2})),
-    ...Array.from({length:4}, (_,i)=>({id:String(i+8),base:2,max:3})),
-    ...Array.from({length:6}, (_,i)=>({id:String(i+12),base:4,max:4})),
-    ...[20,21].map(id=>({id:String(id),base:4,max:4})),
-    ...[22,23].map(id=>({id:String(id),base:8,max:10})),
-    ...[24,25].map(id=>({id:String(id),base:4,max:4})),
-    ...Array.from({length:6}, (_,i)=>({id:String(i+26),base:4,max:4})),
-    ...Array.from({length:5}, (_,i)=>({id:String(i+32),base:2,max:2})),
-    ...Array.from({length:5}, (_,i)=>({id:String(i+38),base:4,max:5})),
-    {id:'14+15',base:8,max:10},
-    {id:'28+29',base:8,max:10},
-    {id:'38+36',base:7,max:8},
-    {id:'39+35',base:7,max:8},
-    {id:'40+34',base:7,max:8},
-    {id:'41+33',base:7,max:8},
-    {id:'42+32',base:7,max:8}
-  ],
-
-  TERRACE: Array.from({length:7}, (_,i)=>({
-    id:String(i+43),
-    base:4,
-    max:(i===0||i===6)?5:4
-  })),
-
-  GARDEN: [
-    ...Array.from({length:5}, (_,i)=>({id:String(i+80),base:4,max:4})),
-    ...Array.from({length:5}, (_,i)=>({id:String(i+85),base:6,max:6})),
-    ...[90,91,92].map(id=>({id:String(id),base:4,max:4}))
-  ]
+ INSIDE: [
+  ...Array.from({length:5},(_,i)=>({id:String(i+1),base:4,max:4})),
+  ...[6,7].map(id=>({id:String(id),base:2,max:2})),
+  ...Array.from({length:4},(_,i)=>({id:String(i+8),base:2,max:3})),
+  ...Array.from({length:6},(_,i)=>({id:String(i+12),base:4,max:4})),
+  ...[20,21].map(id=>({id:String(id),base:4,max:4})),
+  ...[22,23].map(id=>({id:String(id),base:8,max:10})),
+  ...[24,25].map(id=>({id:String(id),base:4,max:4})),
+  ...Array.from({length:6},(_,i)=>({id:String(i+26),base:4,max:4})),
+  ...[33,34,35,36].map(id=>({id:String(id),base:2,max:2})),
+  ...Array.from({length:5},(_,i)=>({id:String(i+38),base:4,max:5})),
+  {id:'14+15',base:8,max:10},{id:'28+29',base:8,max:10},
+  {id:'38+36',base:7,max:8},{id:'39+35',base:7,max:8},
+  {id:'40+34',base:7,max:8},{id:'41+33',base:7,max:8}
+ ],
+ TERRACE: Array.from({length:7},(_,i)=>({id:String(i+43),base:4,max:(i===0||i===6)?5:4})),
+ GARDEN: [
+  ...Array.from({length:5},(_,i)=>({id:String(i+80),base:4,max:4})),
+  ...Array.from({length:5},(_,i)=>({id:String(i+85),base:6,max:6})),
+  ...[90,91,92].map(id=>({id:String(id),base:4,max:4}))
+ ]
 };
+tableCatalog['STEP LEVEL'] = [...tableCatalog.INSIDE.filter(t=>/^[1-7]$/.test(t.id)),{id:'STEP LEVEL (1-7)',base:30,max:30}];
 
-tableCatalog['STEP LEVEL'] = [
-  ...tableCatalog.INSIDE.filter(t=>/^[1-7]$/.test(t.id)),
-  {id:'STEP LEVEL (1-7)',base:30,max:30}
-];
-
-function tableTokens(table) {
-  return String(table || '').match(/\d+/g) || [];
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function timeMinutes(v){const p=String(v||'00:00').split(':').map(Number);return (p[0]||0)*60+(p[1]||0);}
+function tableTokens(t){return String(t||'').match(/\d+/g)||[];}
+function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.some(n=>bb.includes(n));}
+function activeRecord(r){return String(r.status||'').toUpperCase()!=='CANCELLED';}
+function reservationConflicts(table,date,time,duration,excludeId=null){
+ const start=timeMinutes(time),end=start+Number(duration||2)*60;
+ return records.some(r=>{
+  if(r.id===excludeId||!activeRecord(r)||r.date!==date||!r.table)return false;
+  const otherStart=timeMinutes(r.time),otherEnd=otherStart+Number(r.duration||2)*60;
+  return tablesOverlap(table,r.table)&&start<otherEnd&&otherStart<end;
+ });
 }
-
-function timeMinutes(value) {
-  const parts = String(value || '00:00').split(':').map(Number);
-  return (parts[0] || 0) * 60 + (parts[1] || 0);
+function pretty(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'});}
+function openForm(walk=false,r=null,defaults={}){
+ walkInMode=walk;editingId=r?.id||null;
+ $('formTitle').textContent=r?'Edit Reservation':walk?'New Walk-in':'New Reservation';
+ $('guest').value=r?.guest||'';$('phone').value=r?.phone||'';
+ $('resDate').value=r?.date||defaults.date||selectedDate;$('time').value=r?.time||defaults.time||'19:00';
+ $('people').value=r?.people||defaults.people||2;$('duration').value=String(r?.duration||defaults.duration||2);
+ $('table').value=r?.table||defaults.table||'';$('notes').value=r?.notes||'';
+ $('formPanel').classList.remove('hidden');$('guest').focus();$('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
-
-function tablesOverlap(a, b) {
-  const aa = tableTokens(a);
-  const bb = tableTokens(b);
-  return aa.some(n => bb.includes(n));
+function setAreaButtons(){
+ $('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.classList.toggle('active',b.dataset.area===selectedArea));
+ $('mapAreaButtons').querySelectorAll('[data-map-area]').forEach(b=>b.classList.toggle('active',b.dataset.mapArea===mapArea));
 }
-
-function reservationConflicts(table, date, time, duration, excludeId = null) {
-  const start = timeMinutes(time);
-  const end = start + Number(duration || 2) * 60;
-
-  return records.some(r => {
-    if (r.id === excludeId || r.date !== date || !r.table) return false;
-
-    const otherStart = timeMinutes(r.time);
-    const otherEnd = otherStart + Number(r.duration || 2) * 60;
-
-    return tablesOverlap(table, r.table) &&
-      start < otherEnd &&
-      otherStart < end;
-  });
+function renderAvailableTables(){
+ if($('availabilityPanel').classList.contains('hidden'))return;
+ const date=$('availDate').value,time=$('availTime').value,people=Number($('availPeople').value||1),duration=Number($('availDuration').value||2);
+ if(!date||!time){$('availableList').innerHTML='<div class="empty">Choose a date and time.</div>';return;}
+ const options=(tableCatalog[selectedArea]||[]).filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time,duration)).sort((a,b)=>a.base-b.base||a.id.localeCompare(b.id,undefined,{numeric:true}));
+ $('availableList').innerHTML=options.length?options.map(t=>`<div class="table-option"><div><strong>Table ${esc(t.id)}</strong><div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div></div><button class="btn small green" data-pick-table="${esc(t.id)}">Select</button></div>`).join(''):'<div class="empty">No available tables match this search.</div>';
+ $('availableList').querySelectorAll('[data-pick-table]').forEach(b=>b.onclick=()=>{const table=b.dataset.pickTable;$('availabilityPanel').classList.add('hidden');openForm(false,null,{table,date,time,people,duration});});
 }
-
-function renderAvailableTables() {
-  const panel = $('availabilityPanel');
-  if (panel.classList.contains('hidden')) return;
-
-  const date = $('availDate').value;
-  const time = $('availTime').value;
-  const people = Number($('availPeople').value || 1);
-  const duration = Number($('availDuration').value || 2);
-
-  if (!date || !time) {
-    $('availableList').innerHTML = '<div class="empty">Choose a date and time.</div>';
-    return;
-  }
-
-  const options = (tableCatalog[selectedArea] || [])
-    .filter(t =>
-      people <= t.max &&
-      !reservationConflicts(t.id, date, time, duration)
-    )
-    .sort((a,b) =>
-      a.base-b.base ||
-      a.id.localeCompare(b.id, undefined, {numeric:true})
-    );
-
-  $('availableList').innerHTML = options.length
-    ? options.map(t => `
-      <div class="table-option">
-       <div>
-        <strong>Table ${esc(t.id)}</strong>
-        <div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div>
-       </div>
-       <button class="btn small green" data-pick-table="${esc(t.id)}">Select</button>
-      </div>
-    `).join('')
-    : '<div class="empty">No available tables match this search.</div>';
-
-  $('availableList').querySelectorAll('[data-pick-table]').forEach(button => {
-    button.onclick = () => {
-      const chosenTable = button.dataset.pickTable;
-
-      $('availabilityPanel').classList.add('hidden');
-      openForm(false);
-
-      $('table').value = chosenTable;
-      $('resDate').value = date;
-      $('time').value = time;
-      $('duration').value = String(duration);
-      $('people').value = people;
-    };
-  });
+function tableStatus(table,date,time){
+ const start=timeMinutes(time);
+ const hit=records.find(r=>activeRecord(r)&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&start<timeMinutes(r.time)+Number(r.duration||2)*60&&timeMinutes(r.time)<start+Number(r.duration||2)*60);
+ if(!hit)return 'available';
+ return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
 }
-
-const pretty = d =>
-  new Date(d + 'T12:00:00').toLocaleDateString(undefined, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  });
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[c]));
+function renderFloorMap(){
+ const date=$('mapDate').value||selectedDate,time=$('mapTime').value||'19:00';
+ let tables=tableCatalog[mapArea]||[];
+ let body='';
+ if(mapArea==='INSIDE'){
+  const corridor=['38','33','39','34','40','35','41','36','42'];
+  const corridorTables=corridor.map(id=>tables.find(t=>t.id===id)).filter(Boolean);
+  const other=tables.filter(t=>!corridor.includes(t.id)&&!/[\+]/.test(t.id));
+  body=`<div class="map-zone"><div class="zone-title">MAIN DINING AREA</div><div class="map-tables">${other.map(mapTile).join('')}</div></div>
+  <div class="map-zone"><div class="zone-title">CORRIDOR · TABLES 38–42 WITH 33–36 BETWEEN</div><div class="corridor">${corridorTables.map(mapTile).join('')}</div></div>
+  <div class="map-zone"><div class="zone-title">COMBINED TABLE OPTIONS</div><div class="map-tables">${tables.filter(t=>t.id.includes('+')).map(mapTile).join('')}</div></div>`;
+ }else{
+  body=`<div class="map-zone"><div class="zone-title">${mapArea}</div><div class="map-tables">${tables.map(mapTile).join('')}</div></div>`;
+ }
+ $('floorMap').innerHTML=body;
+ function mapTile(t){
+  const status=tableStatus(t.id,date,time);
+  const capacity=t.base===t.max?`${t.max} seats`:`${t.base}–${t.max} seats`;
+  const disabled=status!=='available';
+  return `<button class="map-table ${status}" data-map-table="${esc(t.id)}" ${disabled?'disabled':''} title="${status}"><span>${esc(t.id)}</span><small>${capacity}</small><small>${status==='available'?'Available':status==='waiting'?'Waiting':'Reserved'}</small></button>`;
+ }
+ $('floorMap').querySelectorAll('[data-map-table]').forEach(b=>b.onclick=()=>openForm(false,null,{table:b.dataset.mapTable,date,time,people:2,duration:2}));
 }
-
-function render() {
-  $('dateLabel').textContent = pretty(selectedDate);
-  $('dayPicker').value = selectedDate;
-
-  const todays = records.filter(r => r.date === selectedDate);
-
-  $('count').textContent = todays.length;
-  $('guests').textContent = todays.reduce((s,r) => s + Number(r.people || 0), 0);
-  $('arrived').textContent = todays.filter(r => r.arrived).length;
-
-  const q = $('search').value.trim().toLowerCase();
-
-  const shown = todays
-    .filter(r =>
-      !q ||
-      String(r.guest || '').toLowerCase().includes(q) ||
-      String(r.phone || '').toLowerCase().includes(q)
-    )
-    .sort((a,b) => a.time.localeCompare(b.time));
-
-  $('reservationList').innerHTML = shown.length
-    ? shown.map(r => `
-      <article class="reservation">
-        <div>
-          <div class="res-name">
-            ${esc(r.guest)}
-            ${r.arrived ? '<span class="status">Arrived</span>' : ''}
-          </div>
-          <div class="res-meta">
-            ${esc(r.time)} · ${esc(r.people)} guests · ${esc(r.phone)}
-            ${r.table ? ' · Table ' + esc(r.table) : ''}
-          </div>
-          ${r.notes ? `<div class="res-meta">${esc(r.notes)}</div>` : ''}
-        </div>
-        <div class="res-actions">
-          <button class="btn small" onclick="editRecord('${esc(r.id)}')">Edit</button>
-          <button class="btn small" onclick="markArrived('${esc(r.id)}')">
-            ${r.arrived ? 'Undo arrival' : 'Mark arrived'}
-          </button>
-          <button class="btn small danger" onclick="deleteRecord('${esc(r.id)}')">Delete</button>
-        </div>
-      </article>
-    `).join('')
-    : '<div class="empty">No reservations for this date.</div>';
-
-  renderAvailableTables();
+function render(){
+ $('dateLabel').textContent=pretty(selectedDate);$('dayPicker').value=selectedDate;
+ const todays=records.filter(r=>r.date===selectedDate),active=todays.filter(activeRecord);
+ $('count').textContent=active.length;$('guests').textContent=active.reduce((s,r)=>s+Number(r.people||0),0);$('arrived').textContent=active.filter(r=>r.arrived).length;
+ const q=$('search').value.trim().toLowerCase();
+ const shown=todays.filter(r=>!q||String(r.guest||'').toLowerCase().includes(q)||String(r.phone||'').toLowerCase().includes(q)).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+ $('reservationList').innerHTML=shown.length?shown.map(r=>{
+  const cancelled=!activeRecord(r),waiting=!!r.walkIn&&!r.arrived&&!cancelled;
+  return `<article class="reservation ${cancelled?'cancelled':''}"><div><div class="res-name">${esc(r.guest)} ${cancelled?'<span class="status cancelled-tag">CANCELLED</span>':r.arrived?'<span class="status">Arrived</span>':waiting?'<span class="status waiting-tag">Waiting</span>':''}</div><div class="res-meta">${esc(r.time)} · ${esc(r.people)} guests · ${esc(r.phone)}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div><div class="res-actions">${cancelled?'<span class="muted">Kept for history</span>':`<div class="menu-wrap"><button class="btn small menu-button" data-menu="${esc(r.id)}" aria-label="Reservation actions">⋮</button><div class="action-menu hidden" id="menu-${esc(r.id)}"><button data-action="move" data-id="${esc(r.id)}">Move table</button><button data-action="date" data-id="${esc(r.id)}">Move date / time</button><button data-action="edit" data-id="${esc(r.id)}">Edit Reservation</button><button data-action="arrived" data-id="${esc(r.id)}">${r.arrived?'Undo arrival':'Table Arrived'}</button><button data-action="cancel" data-id="${esc(r.id)}" class="danger">Cancel Reservation</button><button data-action="delete" data-id="${esc(r.id)}" class="danger">Delete Reservation</button></div></div>`}</div></article>`;
+ }).join(''):'<div class="empty">No reservations for this date.</div>';
+ renderAvailableTables();renderFloorMap();
 }
+onValue(reservationsRef,snapshot=>{
+ const data=snapshot.val()||{};
+ records=Object.entries(data).map(([id,r])=>({...r,id}));
+ render();
+},error=>alert('Firebase connection error: '+error.message));
 
-// Live synchronization between all devices
-onValue(reservationsRef, snapshot => {
-  const data = snapshot.val() || {};
-
-  records = Object.entries(data).map(([id, r]) => ({
-    ...r,
-    id
-  }));
-
-  render();
-  renderAvailableTables();
-
-}, error => {
-  alert('Firebase connection error: ' + error.message);
+$('newBtn').onclick=()=>openForm();
+$('walkBtn').onclick=()=>openForm(true);
+$('availableBtn').onclick=()=>{$('availabilityPanel').classList.toggle('hidden');$('availDate').value=selectedDate;renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});};
+$('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{selectedArea=b.dataset.area;setAreaButtons();renderAvailableTables();});
+$('mapAreaButtons').querySelectorAll('[data-map-area]').forEach(b=>b.onclick=()=>{mapArea=b.dataset.mapArea;setAreaButtons();renderFloorMap();});
+['availDate','availTime','availPeople','availDuration'].forEach(id=>{ $(id).addEventListener('input',renderAvailableTables);$(id).addEventListener('change',renderAvailableTables);});
+['mapDate','mapTime'].forEach(id=>{ $(id).addEventListener('input',renderFloorMap);$(id).addEventListener('change',renderFloorMap);});
+$('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
+$('reservationForm').onsubmit=async e=>{
+ e.preventDefault();
+ const old=editingId?records.find(x=>x.id===editingId):null;
+ const r={...(old||{}),guest:$('guest').value.trim(),phone:$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),duration:Number($('duration').value||2),notes:$('notes').value.trim(),arrived:old?.arrived||false,walkIn:old?!!old.walkIn:walkInMode};
+ if(old?.status)r.status=old.status;
+ if(r.table&&reservationConflicts(r.table,r.date,r.time,r.duration,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
+ try{
+  if(editingId)await update(ref(db,'reservations/'+editingId),r);
+  else await set(push(reservationsRef),r);
+  selectedDate=r.date;$('formPanel').classList.add('hidden');$('reservationForm').reset();editingId=null;render();
+ }catch(error){alert('Could not save reservation: '+error.message);}
+};
+window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(false,r);};
+window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(r)await update(ref(db,'reservations/'+id),{arrived:!r.arrived});};
+window.deleteRecord=async id=>{if(!confirm('Permanently delete this reservation?'))return;await remove(ref(db,'reservations/'+id));};
+async function handleAction(action,id){
+ const r=records.find(x=>x.id===id);if(!r)return;
+ if(action==='edit'){openForm(false,r);return;}
+ if(action==='arrived'){await update(ref(db,'reservations/'+id),{arrived:!r.arrived});return;}
+ if(action==='cancel'){
+  if(!confirm('Cancel this reservation? It will remain visible in red, and its table will become available.'))return;
+  await update(ref(db,'reservations/'+id),{status:'CANCELLED',cancelledAt:new Date().toISOString()});return;
+ }
+ if(action==='delete'){await window.deleteRecord(id);return;}
+ if(action==='move'){
+  const table=prompt('Enter the new table number or combination:',r.table||'');if(table===null||!table.trim())return;
+  if(reservationConflicts(table.trim(),r.date,r.time,r.duration,id)){alert('That table is already reserved during this time.');return;}
+  await update(ref(db,'reservations/'+id),{table:table.trim()});return;
+ }
+ if(action==='date'){
+  const date=prompt('New date (YYYY-MM-DD):',r.date||selectedDate);if(date===null||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+  const time=prompt('New time (HH:MM):',r.time||'19:00');if(time===null||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return;
+  if(r.table&&reservationConflicts(r.table,date,time,r.duration,id)){alert('That table is already reserved during the new time.');return;}
+  await update(ref(db,'reservations/'+id),{date,time});selectedDate=date;render();
+ }
+}
+$('reservationList').addEventListener('click',e=>{
+ const menuBtn=e.target.closest('[data-menu]');
+ if(menuBtn){const id=menuBtn.dataset.menu;document.querySelectorAll('.action-menu').forEach(m=>{if(m.id!=='menu-'+id)m.classList.add('hidden');});$('menu-'+id)?.classList.toggle('hidden');return;}
+ const actionBtn=e.target.closest('[data-action]');
+ if(actionBtn){const {action,id}=actionBtn.dataset;$('menu-'+id)?.classList.add('hidden');handleAction(action,id).catch(err=>alert('Action failed: '+err.message));return;}
+ if(!e.target.closest('.menu-wrap'))document.querySelectorAll('.action-menu').forEach(m=>m.classList.add('hidden'));
 });
-
-function openForm(walk = false, r = null) {
-  walkInMode = walk;
-  editingId = r?.id || null;
-
-  $('formTitle').textContent =
-    r ? 'Edit Reservation' : walk ? 'New Walk-in' : 'New Reservation';
-
-  $('guest').value = r?.guest || '';
-  $('phone').value = r?.phone || '';
-  $('resDate').value = r?.date || selectedDate;
-  $('time').value = r?.time || '19:00';
-  $('people').value = r?.people || 2;
-  $('duration').value = String(r?.duration || 2);
-  $('table').value = r?.table || '';
-  $('notes').value = r?.notes || '';
-
-  $('formPanel').classList.remove('hidden');
-  $('guest').focus();
-  $('formPanel').scrollIntoView({behavior:'smooth', block:'start'});
-}
-
-$('newBtn').onclick = () => openForm();
-$('walkBtn').onclick = () => openForm(true);
-
-$('availableBtn').onclick = () => {
-  $('availabilityPanel').classList.toggle('hidden');
-  $('availDate').value = selectedDate;
-  renderAvailableTables();
-  $('availabilityPanel').scrollIntoView({behavior:'smooth', block:'start'});
+function shift(n){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+n);selectedDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;$('mapDate').value=selectedDate;render();}
+$('prevDay').onclick=()=>shift(-1);$('nextDay').onclick=()=>shift(1);
+$('dayPicker').onchange=e=>{selectedDate=e.target.value;$('mapDate').value=selectedDate;render();};
+$('search').oninput=render;
+$('exportBtn').onclick=()=>{
+ const rows=[['Date','Time','Guest','Phone','Guests','Table','Duration (hours)','Notes','Arrived','Status'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.duration||2,r.notes,r.arrived?'Yes':'No',r.status||'ACTIVE'])];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`lulus-reservations-${selectedDate}.csv`;a.click();URL.revokeObjectURL(a.href);
 };
-
-$('areaButtons').querySelectorAll('[data-area]').forEach(button => {
-  button.onclick = () => {
-    selectedArea = button.dataset.area;
-
-    $('areaButtons').querySelectorAll('button').forEach(b =>
-      b.classList.toggle('active', b === button)
-    );
-
-    renderAvailableTables();
-  };
-});
-
-['availDate','availTime','availPeople','availDuration'].forEach(id => {
-  $(id).addEventListener('input', renderAvailableTables);
-  $(id).addEventListener('change', renderAvailableTables);
-});
-
-$('cancelBtn').onclick = () => {
-  $('formPanel').classList.add('hidden');
-};
-
-$('reservationForm').onsubmit = async e => {
-  e.preventDefault();
-
-  const r = {
-    guest: $('guest').value.trim(),
-    phone: $('phone').value.trim(),
-    date: $('resDate').value,
-    time: $('time').value,
-    people: Number($('people').value),
-    table: $('table').value.trim(),
-    duration: Number($('duration').value || 2),
-    notes: $('notes').value.trim(),
-
-    arrived: editingId
-      ? records.find(x => x.id === editingId)?.arrived || false
-      : false,
-
-    walkIn: editingId
-      ? records.find(x => x.id === editingId)?.walkIn || false
-      : walkInMode
-  };
-
-  if (r.table && reservationConflicts(r.table, r.date, r.time, r.duration, editingId)) {
-    alert('This table is already reserved during that time. Please choose another table or time.');
-    return;
-  }
-
-  try {
-    if (editingId) {
-      await update(ref(db, 'reservations/' + editingId), r);
-    } else {
-      const newRef = push(reservationsRef);
-      await set(newRef, r);
-    }
-
-    selectedDate = r.date;
-    $('formPanel').classList.add('hidden');
-    $('reservationForm').reset();
-    editingId = null;
-    render();
-
-  } catch (error) {
-    alert('Could not save reservation: ' + error.message);
-  }
-};
-
-window.editRecord = id => {
-  const r = records.find(x => x.id === id);
-  if (r) openForm(false, r);
-};
-
-window.markArrived = async id => {
-  const r = records.find(x => x.id === id);
-  if (!r) return;
-
-  try {
-    await update(ref(db, 'reservations/' + id), {
-      arrived: !r.arrived
-    });
-  } catch (error) {
-    alert(error.message);
-  }
-};
-
-window.deleteRecord = async id => {
-  if (!confirm('Delete this reservation?')) return;
-
-  try {
-    await remove(ref(db, 'reservations/' + id));
-  } catch (error) {
-    alert(error.message);
-  }
-};
-
-function shift(n) {
-  const d = new Date(selectedDate + 'T12:00:00');
-  d.setDate(d.getDate() + n);
-
-  selectedDate =
-    `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-
-  render();
-}
-
-$('prevDay').onclick = () => shift(-1);
-$('nextDay').onclick = () => shift(1);
-
-$('dayPicker').onchange = e => {
-  selectedDate = e.target.value;
-  render();
-};
-
-$('search').oninput = render;
-
-$('exportBtn').onclick = () => {
-  const rows = [
-    ['Date','Time','Guest','Phone','Guests','Table','Duration (hours)','Notes','Arrived'],
-
-    ...records
-      .filter(r => r.date === selectedDate)
-      .map(r => [
-        r.date,
-        r.time,
-        r.guest,
-        r.phone,
-        r.people,
-        r.table,
-        r.duration || 2,
-        r.notes,
-        r.arrived ? 'Yes' : 'No'
-      ])
-  ];
-
-  const csv = rows.map(row =>
-    row.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(',')
-  ).join('\r\n');
-
-  const a = document.createElement('a');
-
-  a.href = URL.createObjectURL(
-    new Blob(['\ufeff' + csv], {type:'text/csv;charset=utf-8'})
-  );
-
-  a.download = `lulus-reservations-${selectedDate}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js');
-  });
-}
-
+$('mapDate').value=selectedDate;
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));}
 render();
 </script>
 </body>
