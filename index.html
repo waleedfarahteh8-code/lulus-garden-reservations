@@ -89,33 +89,16 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
  </div>
 
  <section class="panel hidden" id="availabilityPanel">
-  <h3>Find Available Tables</h3>
+  <h3>Available Tables</h3>
   <div class="grid">
    <div><label for="availDate">Date</label><input id="availDate" type="date"></div>
-   <div><label for="availTime">Start time</label><input id="availTime" type="time" value="19:00"></div>
-   <div><label for="availPeople">Number of guests</label><input id="availPeople" type="number" min="1" max="30" value="2"></div>
-   <div><label for="availDuration">Reservation duration</label><select id="availDuration"><option value="2" selected>2 hours</option><option value="1">1 hour</option></select></div>
+   <div><label for="availTime">Time</label><select id="availTime" aria-label="Choose available tables time"></select></div>
   </div>
-  <div class="muted" style="margin-top:12px">Choose an area</div>
-  <div class="area-buttons" id="areaButtons">
-   <button class="btn active" data-area="INSIDE">Inside</button><button class="btn" data-area="TERRACE">Terrace</button><button class="btn" data-area="GARDEN">Garden</button><button class="btn" data-area="STEP LEVEL">Step Level</button>
-  </div>
-  <div id="availableList"></div>
- </section>
-
- <div class="muted">DAILY RESERVATION OPERATIONS</div>
- <h1 class="section-title">Reservations</h1>
- <section class="stats">
-  <div class="stat"><strong id="count">0</strong><span class="muted">Active Reservations & Walk-ins</span></div>
-  <div class="stat"><strong id="guests">0</strong><span class="muted">Expected Guests</span></div>
-  <div class="stat"><strong id="arrived">0</strong><span class="muted">Arrived</span></div>
- </section>
-
  <section class="panel">
   <div class="listhead"><h3 style="margin:0">Floor Map</h3><span class="muted">Selected date · map time</span></div>
   <div class="grid">
-   <div><label for="mapDate">Date</label><input id="mapDate" type="date"></div>
-   <div><label for="mapTime">Time</label><select id="mapTime" aria-label="Choose floor map time"></select></div>
+   <div><label for="availDate">Date</label><input id="availDate" type="date"></div>
+   <div><label for="availTime">Time</label><select id="availTime" aria-label="Choose floor map time"></select></div>
   </div>
   <div class="map-legend">
    <span><i class="legend-dot" style="background:#83c394"></i>Available</span>
@@ -177,6 +160,21 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <span class="plan-label label-34" data-plan-table="40">40</span>
    <span class="plan-label label-33" data-plan-table="41">41</span>
   </div>
+ </section>
+  <div class="muted" style="margin-top:12px">Choose an area</div>
+  <div class="area-buttons" id="areaButtons">
+   <button class="btn active" data-area="INSIDE">Inside</button><button class="btn" data-area="TERRACE">Terrace</button><button class="btn" data-area="GARDEN">Garden</button><button class="btn" data-area="STEP LEVEL">Step Level</button>
+  </div>
+  <div id="availableList"></div>
+  <div class="hidden"><input id="availPeople" type="number" value="2"><select id="availDuration"><option value="2" selected>2</option><option value="1">1</option></select></div>
+ </section>
+
+ <div class="muted">DAILY RESERVATION OPERATIONS</div>
+ <h1 class="section-title">Reservations</h1>
+ <section class="stats">
+  <div class="stat"><strong id="count">0</strong><span class="muted">Active Reservations & Walk-ins</span></div>
+  <div class="stat"><strong id="guests">0</strong><span class="muted">Expected Guests</span></div>
+  <div class="stat"><strong id="arrived">0</strong><span class="muted">Arrived</span></div>
  </section>
 
  <section class="panel"><h3>Quick Search</h3><input id="search" placeholder="Guest name or phone number"></section>
@@ -254,7 +252,7 @@ tableCatalog['STEP LEVEL'] = [...tableCatalog.INSIDE.filter(t=>/^[1-7]$/.test(t.
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function timeMinutes(v){const raw=String(v||'00:00').trim();const m=raw.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);if(!m)return 0;let h=Number(m[1]),min=Number(m[2]);if(m[3]){const ap=m[3].toUpperCase();h=h%12+(ap==='PM'?12:0);}return h*60+min;}
 function formatTime12(v){const mins=timeMinutes(v),h=Math.floor(mins/60)%24,m=mins%60;return `${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;}
-function populateMapTimeOptions(){const el=$('mapTime'),current=el.value||'19:00';el.innerHTML='';for(let mins=0;mins<1440;mins+=30){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current||'19:00';}
+function populateMapTimeOptions(){const el=$('availTime'),current=el.value||'19:00';el.innerHTML='';for(let mins=0;mins<1440;mins+=30){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current||'19:00';}
 function populateHalfHourOptions(id,defaultValue='19:00'){const el=$(id);if(!el)return;const current=el.value||defaultValue;el.innerHTML='';for(let mins=0;mins<1440;mins+=30){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current;}
 function tableTokens(t){const value=String(t||'').trim().toUpperCase();if(value==='STEP LEVEL (1-7)')return ['1','2','3','4','5','6','7'];return value.match(/\d+/g)||[];}
 function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.some(n=>bb.includes(n));}
@@ -307,7 +305,7 @@ function tableStatus(table,date,time){
   return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
 }
 function renderFloorMap(){
- const date=$('mapDate').value||selectedDate,time=$('mapTime').value||'7:00 PM';
+ const date=$('availDate').value||selectedDate,time=$('availTime').value||'19:00';
  document.querySelectorAll('[data-map-table]').forEach(shape=>{
   const status=tableStatus(shape.dataset.mapTable,date,time);
   shape.classList.remove('reserved','waiting','arrived');if(status!=='available')shape.classList.add(status);
@@ -337,10 +335,10 @@ onValue(reservationsRef,snapshot=>{
 
 $('newBtn').onclick=()=>openForm();
 $('walkBtn').onclick=()=>openForm(true);
-$('availableBtn').onclick=()=>{$('availabilityPanel').classList.toggle('hidden');$('availDate').value=selectedDate;renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});};
+$('availableBtn').onclick=()=>{const opening=$('availabilityPanel').classList.contains('hidden');$('availabilityPanel').classList.toggle('hidden');if(opening){$('availDate').value=selectedDate;renderFloorMap();renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});}};
 $('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{selectedArea=b.dataset.area;setAreaButtons();renderAvailableTables();});
-['availDate','availTime','availPeople','availDuration'].forEach(id=>{ $(id).addEventListener('input',renderAvailableTables);$(id).addEventListener('change',renderAvailableTables);});
-$('mapDate').addEventListener('input',renderFloorMap);$('mapDate').addEventListener('change',renderFloorMap);$('mapTime').addEventListener('change',renderFloorMap);
+['availDate','availTime'].forEach(id=>{ $(id).addEventListener('input',()=>{renderFloorMap();renderAvailableTables();});$(id).addEventListener('change',()=>{renderFloorMap();renderAvailableTables();});});
+$('availDate').addEventListener('input',renderFloorMap);$('availDate').addEventListener('change',renderFloorMap);$('availTime').addEventListener('change',renderFloorMap);
 $('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
 $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
 ['resDate','time','people','duration'].forEach(id=>$(id).addEventListener('change',autoAssignTable));
@@ -388,9 +386,9 @@ $('reservationList').addEventListener('click',e=>{
  if(actionBtn){const {action,id}=actionBtn.dataset;$('menu-'+id)?.classList.add('hidden');handleAction(action,id).catch(err=>alert('Action failed: '+err.message));return;}
  if(!e.target.closest('.menu-wrap'))document.querySelectorAll('.action-menu').forEach(m=>m.classList.add('hidden'));
 });
-function shift(n){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+n);selectedDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;$('mapDate').value=selectedDate;render();}
+function shift(n){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+n);selectedDate=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;$('availDate').value=selectedDate;render();}
 $('prevDay').onclick=()=>shift(-1);$('nextDay').onclick=()=>shift(1);
-$('dayPicker').onchange=e=>{selectedDate=e.target.value;$('mapDate').value=selectedDate;render();};
+$('dayPicker').onchange=e=>{selectedDate=e.target.value;$('availDate').value=selectedDate;render();};
 $('search').oninput=render;
 $('downloadImageBtn').onclick=()=>{
  const dayRecords=records.filter(r=>r.date===selectedDate).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
@@ -442,7 +440,7 @@ $('exportBtn').onclick=()=>{
  const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`lulus-reservations-${selectedDate}.csv`;a.click();URL.revokeObjectURL(a.href);
 };
-$('mapDate').value=selectedDate;
+$('availDate').value=selectedDate;
 populateMapTimeOptions();
 populateHalfHourOptions('time');
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));}
