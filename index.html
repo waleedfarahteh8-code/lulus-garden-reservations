@@ -100,7 +100,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   <div class="map-legend">
    <span><i class="legend-dot" style="background:#83c394"></i>Available</span>
    <span><i class="legend-dot" style="background:#d9796e"></i>Reserved</span>
-   <span><i class="legend-dot" style="background:#e4bd55"></i>Waiting / Walk-in</span>
+   <span><i class="legend-dot" style="background:#e4bd55"></i>Waiting</span>
   </div>
   <div class="plan-wrap">
    <img
@@ -302,7 +302,7 @@ function tableStatus(table,date,time){
  const hit=records.find(r=>activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)<=start);
  if(!hit)return 'available';
  if(hit.arrived)return 'arrived';
-  return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
+  return String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved';
 }
 function renderMergedTables(date,time){
  const host=$('mergedTableOverlays');if(!host)return;
@@ -330,7 +330,7 @@ function renderMergedTables(date,time){
    if(tableTokens(g.id).includes(String(tableId)))el.classList.toggle('merged-hidden',!!hit);
   });
   if(hit){
-   const status=hit.arrived?'arrived':((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved');
+   const status=hit.arrived?'arrived':(String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved');
    const el=document.createElement('div');el.className='merged-overlay '+status;
    el.textContent=g.id.replace('+',' + ');
    el.style.setProperty('--mx',g.x+'%');el.style.setProperty('--my',g.y+'%');
@@ -380,7 +380,7 @@ $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
 $('reservationForm').onsubmit=async e=>{
  e.preventDefault();
  const old=editingId?records.find(x=>x.id===editingId):null;
- const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),notes:$('notes').value.trim(),arrived:old?.arrived||false,walkIn:old?!!old.walkIn:walkInMode};
+ const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),notes:$('notes').value.trim(),arrived:old?.arrived||(walkInMode&&!old),walkIn:old?!!old.walkIn:walkInMode};
  if(old?.status)r.status=old.status;
  if(r.table&&reservationConflicts(r.table,r.date,r.time,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
  try{
