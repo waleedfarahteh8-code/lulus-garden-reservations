@@ -187,10 +187,10 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   </form>
  </section>
  <section class="panel">
-  <div class="listhead"><h3 style="margin:0">Reservations</h3><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn small" id="downloadImageBtn" type="button">Download Image</button><button class="btn small" id="exportBtn">Export Day CSV</button><button class="btn small" id="exportAllBtn">Export All History</button></div></div>
+  <div class="listhead"><h3 style="margin:0">Reservations</h3><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn small" id="downloadImageBtn" type="button">Download Image</button></div></div>
   <div id="reservationList"></div>
  </section>
- <p class="muted">Live sync enabled — reservations are shared across devices. Export a CSV backup regularly.</p>
+ <p class="muted">Live sync enabled — reservations are shared across devices.</p>
 </main>
 
 <script type="module">
@@ -511,16 +511,6 @@ $('downloadImageBtn').onclick=()=>{
   a.href=url;a.download='lulus-reservations-'+selectedDate+'.png';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  },'image/png');
-};
-$('exportAllBtn').onclick=()=>{
- const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived','Finished','Walk In','Status','Archived At'],...records.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||''))).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No',r.finished?'Yes':'No',r.walkIn?'Yes':'No',r.status||'ACTIVE',r.archivedAt||''])];
- const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='lulus-reservations-all-history.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-$('exportBtn').onclick=()=>{
- const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived','Status'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No',r.status||'ACTIVE'])];
- const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`lulus-reservations-${selectedDate}.csv`;a.click();URL.revokeObjectURL(a.href);
 };
 $('availDate').value=selectedDate;
 populateMapTimeOptions();
