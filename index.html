@@ -195,7 +195,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   </form>
  </section>
  <section class="panel">
-  <div class="listhead"><h3 style="margin:0">Reservations</h3><button class="btn small" id="exportBtn">Export CSV</button></div>
+  <div class="listhead"><h3 style="margin:0">Reservations</h3><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn small" id="downloadImageBtn" type="button">Download Image</button><button class="btn small" id="exportBtn">Export CSV</button></div></div>
   <div id="reservationList"></div>
  </section>
  <p class="muted">Live sync enabled — reservations are shared across devices. Export a CSV backup regularly.</p>
@@ -391,6 +391,51 @@ function shift(n){const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate
 $('prevDay').onclick=()=>shift(-1);$('nextDay').onclick=()=>shift(1);
 $('dayPicker').onchange=e=>{selectedDate=e.target.value;$('mapDate').value=selectedDate;render();};
 $('search').oninput=render;
+$('downloadImageBtn').onclick=()=>{
+ const dayRecords=records.filter(r=>r.date===selectedDate).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
+ const scale=2,width=1200,pad=56,rowGap=18,headerH=190;
+ const measureCanvas=document.createElement('canvas'),measureCtx=measureCanvas.getContext('2d');
+ measureCtx.font='28px Arial, sans-serif';
+ const wrapText=(value,maxWidth,font='28px Arial, sans-serif')=>{
+  measureCtx.font=font;const words=String(value||'').split(/\\s+/);const lines=[];let line='';
+  for(const word of words){const test=line?line+' '+word:word;if(measureCtx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+  if(line)lines.push(line);return lines;
+ };
+ const rows=dayRecords.map(r=>{
+  const title=String(r.guest||'Guest');
+  const status=String(r.status||'').toUpperCase()==='CANCELLED'?'CANCELLED':r.finished?'TABLE FINISHED':r.arrived?'ARRIVED':r.walkIn?'WAITING':'RESERVATION';
+  const meta=[formatTime12(r.time),String(r.people||0)+' guests',r.phone||'',r.table?'Table '+r.table:'No table',String(r.duration||2)+' hours'].filter(Boolean).join('   ·   ');
+  const notes=r.notes?wrapText('Notes: '+r.notes, width-pad*2-44,'23px Arial, sans-serif'):[];
+  return {title,status,meta,notes,height:104+notes.length*31};
+ });
+ const totalHeight=headerH+Math.max(1,rows.length)*0+rows.reduce((sum,r)=>sum+r.height+rowGap,0)+pad;
+ const canvas=document.createElement('canvas');canvas.width=width*scale;canvas.height=Math.max(650,totalHeight)*scale;
+ const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
+ ctx.fillStyle='#f0f2ef';ctx.fillRect(0,0,width,canvas.height/scale);
+ ctx.fillStyle='#173b32';ctx.fillRect(0,0,width,132);
+ ctx.fillStyle='#ffffff';ctx.font='bold 38px Arial, sans-serif';ctx.fillText('LULUS GARDEN',pad,58);
+ ctx.font='26px Arial, sans-serif';ctx.fillText('Reservations · '+pretty(selectedDate),pad,101);
+ ctx.fillStyle='#202823';ctx.font='bold 27px Arial, sans-serif';ctx.fillText('Total reservations: '+dayRecords.length,pad,172);
+ let y=headerH;
+ if(!rows.length){ctx.fillStyle='#68736d';ctx.font='28px Arial, sans-serif';ctx.fillText('No reservations for this date.',pad,y+48);}
+ rows.forEach((r)=>{
+  ctx.fillStyle='#ffffff';ctx.strokeStyle='#e0e5df';ctx.lineWidth=2;
+  const h=r.height;ctx.beginPath();ctx.roundRect(pad,y,width-pad*2,h,14);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#202823';ctx.font='bold 30px Arial, sans-serif';ctx.fillText(r.title,pad+24,y+42);
+  ctx.fillStyle=r.status==='ARRIVED'?'#27834a':r.status==='CANCELLED'?'#a33':r.status==='TABLE FINISHED'?'#9b6b3e':r.status==='WAITING'?'#8a6500':'#285b4c';
+  ctx.font='bold 21px Arial, sans-serif';ctx.textAlign='right';ctx.fillText(r.status,width-pad-24,y+40);ctx.textAlign='left';
+  ctx.fillStyle='#68736d';ctx.font='24px Arial, sans-serif';ctx.fillText(r.meta,pad+24,y+78);
+  r.notes.forEach((line,i)=>{ctx.font='21px Arial, sans-serif';ctx.fillText(line,pad+24,y+112+i*31);});
+  y+=h+rowGap;
+ });
+ ctx.fillStyle='#68736d';ctx.font='18px Arial, sans-serif';ctx.fillText('Generated from Lulus Garden Reservations',pad,canvas.height/scale-22);
+ canvas.toBlob(blob=>{
+  if(!blob){alert('Could not create the reservations image.');return;}
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='lulus-reservations-'+selectedDate+'.png';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ },'image/png');
+};
 $('exportBtn').onclick=()=>{
  const rows=[['Date','Time','Guest','Phone','Guests','Table','Duration (hours)','Notes','Arrived','Status'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.duration||2,r.notes,r.arrived?'Yes':'No',r.status||'ACTIVE'])];
  const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
