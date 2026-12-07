@@ -252,7 +252,7 @@ function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.
 function activeRecord(r){return String(r.status||'').toUpperCase()!=='CANCELLED';}
 function reservationConflicts(table,date,time,excludeId=null){
  const start=timeMinutes(time);
- return records.some(r=>r.id!==excludeId&&activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)===start);
+ return records.some(r=>r.id!==excludeId&&activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)<=start);
 }
 function pretty(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'});}
 function smallestAvailableTable(area,date,time,people){
@@ -299,7 +299,7 @@ function renderAvailableTables(){
 }
 function tableStatus(table,date,time){
  const start=timeMinutes(time);
- const hit=records.find(r=>activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)===start);
+ const hit=records.find(r=>activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)<=start);
  if(!hit)return 'available';
  if(hit.arrived)return 'arrived';
   return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
