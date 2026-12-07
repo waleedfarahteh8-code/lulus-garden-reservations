@@ -114,9 +114,6 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <div><label for="mapDate">Date</label><input id="mapDate" type="date"></div>
    <div><label for="mapTime">Time</label><input id="mapTime" type="time" value="19:00"></div>
   </div>
-  <div class="area-buttons" id="mapAreaButtons">
-   <button class="btn active" data-map-area="INSIDE">Inside</button><button class="btn" data-map-area="TERRACE">Terrace</button><button class="btn" data-map-area="GARDEN">Garden</button><button class="btn" data-map-area="STEP LEVEL">Step Level</button>
-  </div>
   <div class="map-legend">
    <span><i class="legend-dot" style="background:#83c394"></i>Available</span>
    <span><i class="legend-dot" style="background:#d9796e"></i>Reserved</span>
@@ -336,7 +333,6 @@ $('newBtn').onclick=()=>openForm();
 $('walkBtn').onclick=()=>openForm(true);
 $('availableBtn').onclick=()=>{$('availabilityPanel').classList.toggle('hidden');$('availDate').value=selectedDate;renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});};
 $('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{selectedArea=b.dataset.area;setAreaButtons();renderAvailableTables();});
-$('mapAreaButtons').querySelectorAll('[data-map-area]').forEach(b=>b.onclick=()=>{mapArea=b.dataset.mapArea;setAreaButtons();renderFloorMap();});
 ['availDate','availTime','availPeople','availDuration'].forEach(id=>{ $(id).addEventListener('input',renderAvailableTables);$(id).addEventListener('change',renderAvailableTables);});
 ['mapDate','mapTime'].forEach(id=>{ $(id).addEventListener('input',renderFloorMap);$(id).addEventListener('change',renderFloorMap);});
 $('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
