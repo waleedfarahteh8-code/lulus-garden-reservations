@@ -126,8 +126,6 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    src="https://raw.githubusercontent.com/waleedfarahteh8-code/lulus-garden-reservations/main/lulus-garden-floor-plan.jpg"
    alt="Lulus Garden original floor plan"
   >
-  <div id="floorMap" class="floor-map"></div>
-  <p class="muted">Tap an available table to start a reservation for that table.</p>
  </section>
 
  <section class="panel"><h3>Quick Search</h3><input id="search" placeholder="Guest name or phone number"></section>
@@ -243,46 +241,7 @@ function tableStatus(table,date,time){
  if(!hit)return 'available';
  return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
 }
-function renderFloorMap(){
- const date=$('mapDate').value||selectedDate,time=$('mapTime').value||'19:00';
- let tables=tableCatalog[mapArea]||[];
- let body='';
- if(mapArea==='INSIDE'){
-  const outerIds=['38','39','40','41','42'];
-  const innerIds=['36','35','34','33'];
-  const corridorIds=[...outerIds,...innerIds];
-
-  const outerTables=outerIds.map(id=>tables.find(t=>t.id===id)).filter(Boolean);
-  const innerTables=innerIds.map(id=>tables.find(t=>t.id===id)).filter(Boolean);
-  const other=tables.filter(t=>!corridorIds.includes(t.id)&&!t.id.includes('+'));
-
-  body=`<div class="map-zone">
-    <div class="zone-title">MAIN DINING AREA</div>
-    <div class="map-tables">${other.map(mapTile).join('')}</div>
-  </div>
-  <div class="map-zone">
-    <div class="zone-title">CORRIDOR · OUTER 38–42 / INNER 36–33</div>
-    <div class="corridor">
-      <div class="corridor-column">${outerTables.map(mapTile).join('')}</div>
-      <div class="corridor-column">${innerTables.map(mapTile).join('')}</div>
-    </div>
-  </div>
-  <div class="map-zone">
-    <div class="zone-title">COMBINED TABLE OPTIONS</div>
-    <div class="map-tables">${tables.filter(t=>t.id.includes('+')).map(mapTile).join('')}</div>
-  </div>`;
- }else{
-  body=`<div class="map-zone"><div class="zone-title">${mapArea}</div><div class="map-tables">${tables.map(mapTile).join('')}</div></div>`;
- }
- $('floorMap').innerHTML=body;
- function mapTile(t){
-  const status=tableStatus(t.id,date,time);
-  const capacity=t.base===t.max?`${t.max} seats`:`${t.base}–${t.max} seats`;
-  const disabled=status!=='available';
-  return `<button class="map-table ${status}" data-map-table="${esc(t.id)}" ${disabled?'disabled':''} title="${status}"><span>${esc(t.id)}</span><small>${capacity}</small><small>${status==='available'?'Available':status==='waiting'?'Waiting':'Reserved'}</small></button>`;
- }
- $('floorMap').querySelectorAll('[data-map-table]').forEach(b=>b.onclick=()=>openForm(false,null,{table:b.dataset.mapTable,date,time,people:2,duration:2}));
-}
+function renderFloorMap(){ /* The original floor-plan image is currently the only visible map. Interactive table overlays will be added in the next step. */ }
 function render(){
  $('dateLabel').textContent=pretty(selectedDate);$('dayPicker').value=selectedDate;
  const todays=records.filter(r=>r.date===selectedDate),active=todays.filter(activeRecord);
