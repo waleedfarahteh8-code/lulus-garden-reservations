@@ -1,5 +1,5 @@
-const CACHE='lulus-garden-v22';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./lulus-garden-splash.jpg'];
+const CACHE='lulus-garden-v21';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(CACHE);
