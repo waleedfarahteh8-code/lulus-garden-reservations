@@ -328,8 +328,9 @@ function renderMergedTables(date,time){
    const rs=timeMinutes(r.time),re=rs+Number(r.duration||2)*60;
    return start<re&&rs<start+30;
   });
-  document.querySelectorAll('[data-map-table]').forEach(el=>{
-   if(tableTokens(g.id).includes(String(el.dataset.mapTable)))el.classList.toggle('merged-hidden',!!hit);
+  document.querySelectorAll('[data-map-table],[data-plan-table]').forEach(el=>{
+   const tableId=el.dataset.mapTable||el.dataset.planTable;
+   if(tableTokens(g.id).includes(String(tableId)))el.classList.toggle('merged-hidden',!!hit);
   });
   if(hit){
    const status=hit.arrived?'arrived':((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved');
