@@ -53,7 +53,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .map-table.waiting{background:#ffe39a;border:1px solid #e4bd55;color:#70500a}
 .map-table:disabled{opacity:.9;cursor:default}
 .reference-plan{display:block;width:100%;height:auto;max-height:none;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff;margin:12px 0 18px}
-.plan-wrap{position:relative;width:100%;container-type:inline-size;margin:12px 0 18px}.plan-wrap .reference-plan{margin:0}.table-overlay{position:absolute;transform:translate(-50%,-50%);background:rgba(105,190,125,.58);border:1.5px solid rgba(48,125,70,.85);pointer-events:none;z-index:1}.table-overlay.reserved{background:rgba(224,91,78,.66);border-color:rgba(157,43,35,.9)}.table-overlay.arrived{background:rgba(105,190,125,.78);border-color:rgba(48,125,70,.95)}.table-overlay.waiting{background:rgba(245,193,58,.7);border-color:rgba(173,126,15,.95)}.table-overlay.diamond{transform:translate(-50%,-50%) rotate(45deg);border-radius:3px}.table-overlay.oval{border-radius:50%}.table-overlay.round{border-radius:15%}.plan-label{z-index:2;position:absolute;left:9.9%;transform:translate(-50%,-50%);width:5%;height:3%;display:flex;align-items:center;justify-content:center;background:#bfe4c9;color:#183126;border:1px solid #83c394;border-radius:3px;font-weight:800;font-size:2.6cqw;line-height:1;pointer-events:none}.plan-label.reserved{background:#efb5ae;border-color:#d9796e;color:#742b25}.plan-label.waiting{background:#ffe39a;border-color:#e4bd55;color:#70500a}.plan-label.reserved{background:rgba(224,91,78,.9);color:#742b25}.plan-label.arrived{background:rgba(105,190,125,.95);border-color:#398451;color:#183126}.plan-label.waiting{background:rgba(245,193,58,.95);color:#70500a}.plan-label.label-35{top:38%}.plan-label.label-34{top:53%}.plan-label.label-33{top:67.2%}
+.plan-wrap{position:relative;width:100%;container-type:inline-size;margin:12px 0 18px}.plan-wrap .reference-plan{margin:0}.table-overlay{position:absolute;transform:translate(-50%,-50%);background:rgba(105,190,125,.58);border:1.5px solid rgba(48,125,70,.85);pointer-events:none;z-index:1}.table-overlay.reserved{background:rgba(224,91,78,.66);border-color:rgba(157,43,35,.9)}.table-overlay.arrived{background:rgba(39,143,75,.9);border-color:rgba(20,92,45,1)}.table-overlay.waiting{background:rgba(245,193,58,.7);border-color:rgba(173,126,15,.95)}.table-overlay.diamond{transform:translate(-50%,-50%) rotate(45deg);border-radius:3px}.table-overlay.oval{border-radius:50%}.table-overlay.round{border-radius:15%}.plan-label{z-index:2;position:absolute;left:9.9%;transform:translate(-50%,-50%);width:5%;height:3%;display:flex;align-items:center;justify-content:center;background:#bfe4c9;color:#183126;border:1px solid #83c394;border-radius:3px;font-weight:800;font-size:2.6cqw;line-height:1;pointer-events:none}.plan-label.reserved{background:#efb5ae;border-color:#d9796e;color:#742b25}.plan-label.waiting{background:#ffe39a;border-color:#e4bd55;color:#70500a}.plan-label.reserved{background:rgba(224,91,78,.9);color:#742b25}.plan-label.arrived{background:#278f4b;border-color:#145c2d;color:#fff}.plan-label.waiting{background:rgba(245,193,58,.95);color:#70500a}.plan-label.label-35{top:38%}.plan-label.label-34{top:53%}.plan-label.label-33{top:67.2%}
 .corridor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .corridor-column{display:grid;gap:7px}
 .corridor .map-table{min-height:72px;font-size:12px}
@@ -63,7 +63,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .action-menu button{display:block;width:100%;text-align:left;border:0;background:white;padding:10px;border-radius:7px;color:var(--ink);font:inherit;font-size:13px}
 .action-menu button:hover{background:#f0f4f0}.action-menu button.danger{color:#a33}
 @media(max-width:650px){
-.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stats .stat{padding:9px 6px;min-width:0}.stats .stat strong{font-size:19px}.stats .stat .muted{font-size:10px;line-height:1.2;display:block}
 .grid{grid-template-columns:1fr}.wide{grid-column:auto}
 .reservation{grid-template-columns:1fr}.res-actions{justify-content:flex-start}
 .section-title{font-size:23px}.map-tables{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -114,7 +114,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   <div class="listhead"><h3 style="margin:0">Floor Map</h3><span class="muted">Selected date · map time</span></div>
   <div class="grid">
    <div><label for="mapDate">Date</label><input id="mapDate" type="date"></div>
-   <div><label for="mapTime">Time</label><input id="mapTime" type="time" value="19:00" lang="en-US"></div>
+   <div><label for="mapTime">Time</label><input id="mapTime" type="text" value="7:00 PM" placeholder="7:00 PM" inputmode="text" autocomplete="off" aria-label="Map time in 12-hour format"></div>
   </div>
   <div class="map-legend">
    <span><i class="legend-dot" style="background:#83c394"></i>Available</span>
@@ -251,7 +251,9 @@ const tableCatalog = {
 tableCatalog['STEP LEVEL'] = [...tableCatalog.INSIDE.filter(t=>/^[1-7]$/.test(t.id)),{id:'STEP LEVEL (1-7)',base:30,max:30}];
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function timeMinutes(v){const p=String(v||'00:00').split(':').map(Number);return (p[0]||0)*60+(p[1]||0);}
+function timeMinutes(v){const raw=String(v||'00:00').trim();const m=raw.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);if(!m)return 0;let h=Number(m[1]),min=Number(m[2]);if(m[3]){const ap=m[3].toUpperCase();h=h%12+(ap==='PM'?12:0);}return h*60+min;}
+function formatTime12(v){const mins=timeMinutes(v),h=Math.floor(mins/60)%24,m=mins%60;return `${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;}
+function normalizeMapTime(){const el=$('mapTime'),raw=el.value.trim();const m=raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(m){let h=Number(m[1]);if(h<1||h>12||Number(m[2])>59)return false;const ap=m[3].toUpperCase();h=h%12+(ap==='PM'?12:0);el.value=formatTime12(`${String(h).padStart(2,'0')}:${m[2]}`);return true;}const h24=raw.match(/^(\d{1,2}):(\d{2})$/);if(h24&&Number(h24[1])<24&&Number(h24[2])<60){el.value=formatTime12(`${String(Number(h24[1])).padStart(2,'0')}:${h24[2]}`);return true;}return false;}
 function tableTokens(t){const value=String(t||'').trim().toUpperCase();if(value==='STEP LEVEL (1-7)')return ['1','2','3','4','5','6','7'];return value.match(/\d+/g)||[];}
 function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.some(n=>bb.includes(n));}
 function activeRecord(r){return String(r.status||'').toUpperCase()!=='CANCELLED';}
@@ -303,7 +305,7 @@ function tableStatus(table,date,time){
   return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
 }
 function renderFloorMap(){
- const date=$('mapDate').value||selectedDate,time=$('mapTime').value||'19:00';
+ const date=$('mapDate').value||selectedDate,time=$('mapTime').value||'7:00 PM';
  document.querySelectorAll('[data-map-table]').forEach(shape=>{
   const status=tableStatus(shape.dataset.mapTable,date,time);
   shape.classList.remove('reserved','waiting','arrived');if(status!=='available')shape.classList.add(status);
@@ -321,7 +323,7 @@ function render(){
  const shown=todays.filter(r=>!q||String(r.guest||'').toLowerCase().includes(q)||String(r.phone||'').toLowerCase().includes(q)).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
  $('reservationList').innerHTML=shown.length?shown.map(r=>{
   const cancelled=!activeRecord(r),waiting=!!r.walkIn&&!r.arrived&&!cancelled;
-  return `<article class="reservation ${cancelled?'cancelled':r.arrived?'arrived':''}"><div><div class="res-name">${esc(r.guest)} ${cancelled?'<span class="status cancelled-tag">CANCELLED</span>':r.arrived?'<span class="status">Arrived</span>':waiting?'<span class="status waiting-tag">Waiting</span>':''}</div><div class="res-meta">${esc(r.time)} · ${esc(r.people)} guests · ${esc(r.phone)}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div><div class="res-actions">${cancelled?'<span class="muted">Kept for history</span>':`<div class="menu-wrap"><button class="btn small menu-button" data-menu="${esc(r.id)}" aria-label="Reservation actions">⋮</button><div class="action-menu hidden" id="menu-${esc(r.id)}"><button data-action="move" data-id="${esc(r.id)}">Move table</button><button data-action="date" data-id="${esc(r.id)}">Move date / time</button><button data-action="edit" data-id="${esc(r.id)}">Edit Reservation</button><button data-action="arrived" data-id="${esc(r.id)}">${r.arrived?'Undo arrival':'Table Arrived'}</button><button data-action="cancel" data-id="${esc(r.id)}" class="danger">Cancel Reservation</button><button data-action="delete" data-id="${esc(r.id)}" class="danger">Delete Reservation</button></div></div>`}</div></article>`;
+  return `<article class="reservation ${cancelled?'cancelled':r.arrived?'arrived':''}"><div><div class="res-name">${esc(r.guest)} ${cancelled?'<span class="status cancelled-tag">CANCELLED</span>':r.arrived?'<span class="status">Arrived</span>':waiting?'<span class="status waiting-tag">Waiting</span>':''}</div><div class="res-meta">${esc(formatTime12(r.time))} · ${esc(r.people)} guests · ${esc(r.phone)}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div><div class="res-actions">${cancelled?'<span class="muted">Kept for history</span>':`<div class="menu-wrap"><button class="btn small menu-button" data-menu="${esc(r.id)}" aria-label="Reservation actions">⋮</button><div class="action-menu hidden" id="menu-${esc(r.id)}"><button data-action="move" data-id="${esc(r.id)}">Move table</button><button data-action="date" data-id="${esc(r.id)}">Move date / time</button><button data-action="edit" data-id="${esc(r.id)}">Edit Reservation</button><button data-action="arrived" data-id="${esc(r.id)}">${r.arrived?'Undo arrival':'Table Arrived'}</button><button data-action="cancel" data-id="${esc(r.id)}" class="danger">Cancel Reservation</button><button data-action="delete" data-id="${esc(r.id)}" class="danger">Delete Reservation</button></div></div>`}</div></article>`;
  }).join(''):'<div class="empty">No reservations for this date.</div>';
  renderAvailableTables();renderFloorMap();
 }
@@ -336,7 +338,7 @@ $('walkBtn').onclick=()=>openForm(true);
 $('availableBtn').onclick=()=>{$('availabilityPanel').classList.toggle('hidden');$('availDate').value=selectedDate;renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});};
 $('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{selectedArea=b.dataset.area;setAreaButtons();renderAvailableTables();});
 ['availDate','availTime','availPeople','availDuration'].forEach(id=>{ $(id).addEventListener('input',renderAvailableTables);$(id).addEventListener('change',renderAvailableTables);});
-['mapDate','mapTime'].forEach(id=>{ $(id).addEventListener('input',renderFloorMap);$(id).addEventListener('change',renderFloorMap);});
+$('mapDate').addEventListener('input',renderFloorMap);$('mapDate').addEventListener('change',renderFloorMap);$('mapTime').addEventListener('change',()=>{if(!normalizeMapTime()){alert('Enter time like 7:00 PM.');$('mapTime').value='7:00 PM';}renderFloorMap();});$('mapTime').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mapTime').dispatchEvent(new Event('change'));}});
 $('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
 $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
 ['resDate','time','people','duration'].forEach(id=>$(id).addEventListener('change',autoAssignTable));
