@@ -390,12 +390,12 @@ $('reservationForm').onsubmit=async e=>{
  }catch(error){alert('Could not save reservation: '+error.message);}
 };
 window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(false,r);};
-window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(r)await update(ref(db,'reservations/'+id),{arrived:!r.arrived});};
+window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(!r)return;const next=!r.arrived;await update(ref(db,'reservations/'+id),{arrived:next});r.arrived=next;render();};
 window.deleteRecord=async id=>{if(!confirm('Permanently delete this reservation?'))return;await remove(ref(db,'reservations/'+id));};
 async function handleAction(action,id){
  const r=records.find(x=>x.id===id);if(!r)return;
  if(action==='edit'){openForm(!!r.walkIn,r);return;}
- if(action==='arrived'){await update(ref(db,'reservations/'+id),{arrived:!r.arrived});return;}
+ if(action==='arrived'){const next=!r.arrived;await update(ref(db,'reservations/'+id),{arrived:next});r.arrived=next;render();return;}
  if(action==='finished'){const finishing=!r.finished;await update(ref(db,'reservations/'+id),finishing?{finished:true,arrived:true}:{finished:false});return;}
  if(action==='cancel'){
   if(!confirm('Cancel this reservation? It will remain visible in red, and its table will become available.'))return;
