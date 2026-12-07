@@ -514,8 +514,8 @@ $('downloadImageBtn').onclick=()=>{
 };
 $('exportAllBtn').onclick=()=>{
  const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived','Finished','Walk In','Status','Archived At'],...records.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||''))).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No',r.finished?'Yes':'No',r.walkIn?'Yes':'No',r.status||'ACTIVE',r.archivedAt||''])];
- const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='lulus-reservations-all-history.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='lulus-reservations-all-history.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 $('exportBtn').onclick=()=>{
  const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived','Status'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No',r.status||'ACTIVE'])];
