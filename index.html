@@ -250,9 +250,20 @@ function populateHalfHourOptions(id,defaultValue='19:00'){const el=$(id);if(!el)
 function tableTokens(t){const value=String(t||'').trim().toUpperCase();if(value==='STEP LEVEL (1-7)')return ['1','2','3','4','5','6','7'];return value.match(/\d+/g)||[];}
 function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.some(n=>bb.includes(n));}
 function activeRecord(r){return String(r.status||'').toUpperCase()!=='CANCELLED';}
+const DEFAULT_TABLE_MINUTES=120;
+function reservationEndMinutes(r){return timeMinutes(r.time)+DEFAULT_TABLE_MINUTES;}
+function reservationActiveAt(r,date,minute){
+ if(!activeRecord(r)||r.finished||r.date!==date)return false;
+ const start=timeMinutes(r.time);
+ return start<=minute&&minute<start+DEFAULT_TABLE_MINUTES;
+}
 function reservationConflicts(table,date,time,excludeId=null){
- const start=timeMinutes(time);
- return records.some(r=>r.id!==excludeId&&activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)<=start);
+ const start=timeMinutes(time),end=start+DEFAULT_TABLE_MINUTES;
+ return records.some(r=>{
+  if(r.id===excludeId||!activeRecord(r)||r.finished||r.date!==date||!r.table||!tablesOverlap(table,r.table))return false;
+  const otherStart=timeMinutes(r.time),otherEnd=otherStart+DEFAULT_TABLE_MINUTES;
+  return start<otherEnd&&otherStart<end;
+ });
 }
 function pretty(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'});}
 function smallestAvailableTable(area,date,time,people){
@@ -298,11 +309,11 @@ function renderAvailableTables(){
  $('availableList').querySelectorAll('[data-pick-table]').forEach(b=>b.onclick=()=>{const table=b.dataset.pickTable;$('availabilityPanel').classList.add('hidden');openForm(false,null,{table,date,time,people});});
 }
 function tableStatus(table,date,time){
- const start=timeMinutes(time);
- const hit=records.find(r=>activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)<=start);
+ const minute=timeMinutes(time);
+ const hit=records.find(r=>r.table&&tablesOverlap(table,r.table)&&reservationActiveAt(r,date,minute));
  if(!hit)return 'available';
  if(hit.arrived)return 'arrived';
-  return String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved';
+ return String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved';
 }
 function renderMergedTables(date,time){
  const host=$('mergedTableOverlays');if(!host)return;
@@ -315,15 +326,14 @@ function renderMergedTables(date,time){
   {id:'40+34',x:16.25,y:56.25,w:13.9,h:5.8,angle:26.0},
   {id:'41+33',x:16.25,y:70,w:13.9,h:5.8,angle:25.7}
  ];
- const start=timeMinutes(time);
+ const minute=timeMinutes(time);
  groups.forEach(g=>{
   const wanted=tableTokens(g.id).sort((a,b)=>Number(a)-Number(b));
   const hit=records.find(r=>{
-   if(!activeRecord(r)||r.finished||r.date!==date||!r.table)return false;
+   if(!r.table||!reservationActiveAt(r,date,minute))return false;
    const actual=tableTokens(r.table).sort((a,b)=>Number(a)-Number(b));
    if(actual.length!==wanted.length||!wanted.every((n,i)=>n===actual[i]))return false;
-   const rs=timeMinutes(r.time);
-   return rs<=start;
+   return true;
   });
   document.querySelectorAll('[data-map-table],[data-plan-table]').forEach(el=>{
    const tableId=el.dataset.mapTable||el.dataset.planTable;
