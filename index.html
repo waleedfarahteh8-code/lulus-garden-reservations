@@ -12,7 +12,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f0f2ef;color:var(--ink);font:15px system-ui,-apple-system,"Segoe UI",sans-serif}
 header{background:var(--green);color:white;padding:16px max(18px,calc((100% - 1050px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font-weight:800;letter-spacing:1.5px}.online{font-size:12px;color:#c8e7d3}.wrap{max-width:1050px;margin:22px auto;padding:0 16px}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.actions{display:flex;gap:10px;flex-wrap:nowrap;margin-bottom:16px}.actions>.btn{flex:1;min-width:0;white-space:nowrap}
 .area-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .area-buttons button.active{background:var(--green);color:white}
 .table-option{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:11px;margin:7px 0;background:#fff}
@@ -32,12 +32,12 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .wide{grid-column:1/-1}.hidden{display:none!important}
 .listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .reservation{position:relative;margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:12px}.reservation>.res-actions{grid-column:2;grid-row:1;align-self:start}.reservation>.res-actions .menu-wrap{position:relative}.reservation>.res-actions .action-menu{right:0;top:calc(100% + 4px)}
-.reservation.cancelled{border:2px solid #c94b42;background:#fff5f4}.reservation.arrived{border:2px solid #4b9b62;background:#e8f6eb}
+.reservation.cancelled{border:2px solid #c94b42;background:#fff5f4}.reservation.arrived{border:2px solid #4b9b62;background:#e8f6eb}.reservation.finished{border:2px solid #c99a68;background:#f5e6d5}
 .res-name{font-weight:750;font-size:16px}.res-meta{color:var(--muted);font-size:13px;margin-top:5px}
 .res-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:center;gap:6px}
 .small{padding:7px 9px;font-size:12px}.danger{color:#a33;border-color:#e5c6c2}
 .status{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf4ef;color:#276044;font-size:11px;margin-inline-start:6px}
-.status.cancelled-tag{background:#f9d9d6;color:#9d2922}.status.waiting-tag{background:#fff0c2;color:#795500}
+.status.cancelled-tag{background:#f9d9d6;color:#9d2922}.status.waiting-tag{background:#fff0c2;color:#795500}.status.finished-tag{background:#ead0b4;color:#80512d}
 .empty{text-align:center;color:var(--muted);padding:24px}
 .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
@@ -63,6 +63,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .action-menu button{display:block;width:100%;text-align:left;border:0;background:white;padding:10px;border-radius:7px;color:var(--ink);font:inherit;font-size:13px}
 .action-menu button:hover{background:#f0f4f0}.action-menu button.danger{color:#a33}
 @media(max-width:650px){
+.actions{gap:6px}.actions>.btn{padding:10px 5px;font-size:12px}
 .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stats .stat{padding:9px 6px;min-width:0}.stats .stat strong{font-size:19px}.stats .stat .muted{font-size:10px;line-height:1.2;display:block}
 .grid{grid-template-columns:1fr}.wide{grid-column:auto}
 .reservation{grid-template-columns:1fr}.res-actions{justify-content:flex-start}
@@ -323,7 +324,7 @@ function render(){
  const shown=todays.filter(r=>!q||String(r.guest||'').toLowerCase().includes(q)||String(r.phone||'').toLowerCase().includes(q)).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
  $('reservationList').innerHTML=shown.length?shown.map(r=>{
   const cancelled=!activeRecord(r),waiting=!!r.walkIn&&!r.arrived&&!cancelled;
-  return `<article class="reservation ${cancelled?'cancelled':r.arrived?'arrived':''}"><div><div class="res-name">${esc(r.guest)} ${cancelled?'<span class="status cancelled-tag">CANCELLED</span>':r.arrived?'<span class="status">Arrived</span>':waiting?'<span class="status waiting-tag">Waiting</span>':''}</div><div class="res-meta">${esc(formatTime12(r.time))} · ${esc(r.people)} guests · ${esc(r.phone)}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div><div class="res-actions">${cancelled?'<span class="muted">Kept for history</span>':`<div class="menu-wrap"><button class="btn small menu-button" data-menu="${esc(r.id)}" aria-label="Reservation actions">⋮</button><div class="action-menu hidden" id="menu-${esc(r.id)}"><button data-action="move" data-id="${esc(r.id)}">Move table</button><button data-action="date" data-id="${esc(r.id)}">Move date / time</button><button data-action="edit" data-id="${esc(r.id)}">Edit Reservation</button><button data-action="arrived" data-id="${esc(r.id)}">${r.arrived?'Undo arrival':'Table Arrived'}</button><button data-action="cancel" data-id="${esc(r.id)}" class="danger">Cancel Reservation</button><button data-action="delete" data-id="${esc(r.id)}" class="danger">Delete Reservation</button></div></div>`}</div></article>`;
+  return `<article class="reservation ${cancelled?'cancelled':r.finished?'finished':r.arrived?'arrived':''}"><div><div class="res-name">${esc(r.guest)} ${cancelled?'<span class="status cancelled-tag">CANCELLED</span>':r.finished?'<span class="status finished-tag">Table Finished</span>':r.arrived?'<span class="status">Arrived</span>':waiting?'<span class="status waiting-tag">Waiting</span>':''}</div><div class="res-meta">${esc(formatTime12(r.time))} · ${esc(r.people)} guests · ${esc(r.phone)}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div><div class="res-actions">${cancelled?'<span class="muted">Kept for history</span>':`<div class="menu-wrap"><button class="btn small menu-button" data-menu="${esc(r.id)}" aria-label="Reservation actions">⋮</button><div class="action-menu hidden" id="menu-${esc(r.id)}"><button data-action="move" data-id="${esc(r.id)}">Move table</button><button data-action="date" data-id="${esc(r.id)}">Move date / time</button><button data-action="edit" data-id="${esc(r.id)}">Edit Reservation</button><button data-action="arrived" data-id="${esc(r.id)}">${r.arrived?'Undo arrival':'Table Arrived'}</button><button data-action="finished" data-id="${esc(r.id)}">${r.finished?'Undo Table Finish':'Table Finish'}</button><button data-action="cancel" data-id="${esc(r.id)}" class="danger">Cancel Reservation</button><button data-action="delete" data-id="${esc(r.id)}" class="danger">Delete Reservation</button></div></div>`}</div></article>`;
  }).join(''):'<div class="empty">No reservations for this date.</div>';
  renderAvailableTables();renderFloorMap();
 }
@@ -361,6 +362,7 @@ async function handleAction(action,id){
  const r=records.find(x=>x.id===id);if(!r)return;
  if(action==='edit'){openForm(false,r);return;}
  if(action==='arrived'){await update(ref(db,'reservations/'+id),{arrived:!r.arrived});return;}
+ if(action==='finished'){await update(ref(db,'reservations/'+id),{finished:!r.finished});return;}
  if(action==='cancel'){
   if(!confirm('Cancel this reservation? It will remain visible in red, and its table will become available.'))return;
   await update(ref(db,'reservations/'+id),{status:'CANCELLED',cancelledAt:new Date().toISOString()});return;
