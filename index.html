@@ -157,10 +157,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <span class="plan-label label-33" data-plan-table="41">41</span>
   </div>
  </section>
-  <div class="muted" style="margin-top:12px">Choose an area</div>
-  <div class="area-buttons" id="areaButtons">
-   <button class="btn active" data-area="INSIDE">Inside</button><button class="btn" data-area="TERRACE">Terrace</button><button class="btn" data-area="GARDEN">Garden</button><button class="btn" data-area="STEP LEVEL">Step Level</button>
-  </div>
+  <div class="muted" style="margin-top:12px">Available tables · 1–49</div>
   <div id="availableList"></div>
   <div class="hidden"><input id="availPeople" type="number" value="2"><select id="availDuration"><option value="2" selected>2</option><option value="1">1</option></select></div>
  </section>
@@ -294,8 +291,11 @@ function renderAvailableTables(){
  if($('availabilityPanel').classList.contains('hidden'))return;
  const date=$('availDate').value,time=$('availTime').value,people=Number($('availPeople').value||1),duration=Number($('availDuration').value||2);
  if(!date||!time){$('availableList').innerHTML='<div class="empty">Choose a date and time.</div>';return;}
- const options=(tableCatalog[selectedArea]||[]).filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time,duration)).sort((a,b)=>a.base-b.base||a.id.localeCompare(b.id,undefined,{numeric:true}));
- $('availableList').innerHTML=options.length?options.map(t=>`<div class="table-option"><div><strong>Table ${esc(t.id)}</strong><div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div></div><button class="btn small green" data-pick-table="${esc(t.id)}">Select</button></div>`).join(''):'<div class="empty">No available tables match this search.</div>';
+ const options=[...(tableCatalog.INSIDE||[]),...(tableCatalog.TERRACE||[])]
+  .filter(t=>/^\\d+$/.test(t.id)&&Number(t.id)>=1&&Number(t.id)<=49)
+  .filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time,duration))
+  .sort((a,b)=>Number(a.id)-Number(b.id));
+ $('availableList').innerHTML=options.length?options.map(t=>`<div class="table-option"><div><strong>Table ${esc(t.id)}</strong><div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div></div><button class="btn small green" data-pick-table="${esc(t.id)}">Select</button></div>`).join(''):'<div class="empty">No available tables from 1 to 49 match this search.</div>';
  $('availableList').querySelectorAll('[data-pick-table]').forEach(b=>b.onclick=()=>{const table=b.dataset.pickTable;$('availabilityPanel').classList.add('hidden');openForm(false,null,{table,date,time,people,duration});});
 }
 function tableStatus(table,date,time){
@@ -337,7 +337,6 @@ onValue(reservationsRef,snapshot=>{
 $('newBtn').onclick=()=>openForm();
 $('walkBtn').onclick=()=>openForm(true);
 $('availableBtn').onclick=()=>{const opening=$('availabilityPanel').classList.contains('hidden');$('availabilityPanel').classList.toggle('hidden');if(opening){$('availDate').value=selectedDate;renderFloorMap();renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});}};
-$('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{selectedArea=b.dataset.area;setAreaButtons();renderAvailableTables();});
 ['availDate','availTime'].forEach(id=>{ $(id).addEventListener('input',()=>{renderFloorMap();renderAvailableTables();});$(id).addEventListener('change',()=>{renderFloorMap();renderAvailableTables();});});
 $('availDate').addEventListener('input',renderFloorMap);$('availDate').addEventListener('change',renderFloorMap);$('availTime').addEventListener('change',renderFloorMap);
 $('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
