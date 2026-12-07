@@ -32,12 +32,12 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .wide{grid-column:1/-1}.hidden{display:none!important}
 .listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .reservation{position:relative;margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:12px}.reservation>.res-actions{grid-column:2;grid-row:1;align-self:start}.reservation>.res-actions .menu-wrap{position:relative}.reservation>.res-actions .action-menu{right:0;top:calc(100% + 4px)}
-.reservation.cancelled{border:2px solid #c94b42;background:#fff5f4}.reservation.arrived{border:2px solid #4b9b62;background:#e8f6eb}.reservation.finished{border:2px solid #2784c7;background:#e7f3fc}
+.reservation.cancelled{border:2px solid #c94b42;background:#fff5f4}.reservation.arrived{border:2px solid #4b9b62;background:#e8f6eb}.reservation.finished{border:2px solid #2784c7;background:#e7f3fc}.reservation.archived{border:1px solid #b8c0ba;background:#f2f3f2}
 .res-name{font-weight:750;font-size:16px}.res-meta{color:var(--muted);font-size:13px;margin-top:5px}
 .res-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:center;gap:6px}
 .small{padding:7px 9px;font-size:12px}.danger{color:#a33;border-color:#e5c6c2}
 .status{display:inline-block;padding:3px 8px;border-radius:20px;background:#edf4ef;color:#276044;font-size:11px;margin-inline-start:6px}
-.status.cancelled-tag{background:#f9d9d6;color:#9d2922}.status.waiting-tag{background:#fff0c2;color:#795500}.status.finished-tag{background:#ead0b4;color:#80512d}
+.status.cancelled-tag{background:#f9d9d6;color:#9d2922}.status.archived-tag{background:#e5e8e5;color:#4f5a53}.status.waiting-tag{background:#fff0c2;color:#795500}.status.finished-tag{background:#ead0b4;color:#80512d}
 .empty{text-align:center;color:var(--muted);padding:24px}
 .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
@@ -187,7 +187,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   </form>
  </section>
  <section class="panel">
-  <div class="listhead"><h3 style="margin:0">Reservations</h3><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn small" id="downloadImageBtn" type="button">Download Image</button><button class="btn small" id="exportBtn">Export CSV</button></div></div>
+  <div class="listhead"><h3 style="margin:0">Reservations</h3><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn small" id="downloadImageBtn" type="button">Download Image</button><button class="btn small" id="exportBtn">Export Day CSV</button><button class="btn small" id="exportAllBtn">Export All History</button></div></div>
   <div id="reservationList"></div>
  </section>
  <p class="muted">Live sync enabled — reservations are shared across devices. Export a CSV backup regularly.</p>
@@ -195,7 +195,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, update, remove, push } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, update, push } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDqHYXnLRpTr1FHLx8ReOKB0rJJLHn7eck",
@@ -250,7 +250,7 @@ function populateMapTimeOptions(){const el=$('availTime'),current=el.value||'19:
 function populateHalfHourOptions(id,defaultValue='19:00'){const el=$(id);if(!el)return;const current=el.value||defaultValue;el.innerHTML='';for(let mins=0;mins<1440;mins+=30){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current;}
 function tableTokens(t){const value=String(t||'').trim().toUpperCase();if(value==='STEP LEVEL (1-7)')return ['1','2','3','4','5','6','7'];return value.match(/\d+/g)||[];}
 function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.some(n=>bb.includes(n));}
-function activeRecord(r){return String(r.status||'').toUpperCase()!=='CANCELLED';}
+function activeRecord(r){return !['CANCELLED','ARCHIVED'].includes(String(r.status||'').toUpperCase());}
 const DEFAULT_TABLE_MINUTES=120;
 function reservationEndMinutes(r){return timeMinutes(r.time)+DEFAULT_TABLE_MINUTES;}
 function reservationActiveAt(r,date,minute){
@@ -369,8 +369,8 @@ function render(){
  const q=$('search').value.trim().toLowerCase();
  const shown=todays.filter(r=>!q||String(r.guest||'').toLowerCase().includes(q)||String(r.phone||'').toLowerCase().includes(q)).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
  $('reservationList').innerHTML=shown.length?shown.map(r=>{
-  const cancelled=!activeRecord(r),waiting=!!r.walkIn&&!r.arrived&&!cancelled;
-  return `<article class="reservation ${cancelled?'cancelled':r.finished?'finished':r.arrived?'arrived':''}"><div><div class="res-name">${esc(r.guest)} ${cancelled?'<span class="status cancelled-tag">CANCELLED</span>':r.finished?'<span class="status finished-tag">Table Finished</span>':r.arrived?'<span class="status">Arrived</span>':waiting?'<span class="status waiting-tag">Waiting</span>':''}</div><div class="res-meta">${esc(formatTime12(r.time))} · ${esc(r.people)} guests · ${esc(r.phone)}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div><div class="res-actions">${cancelled?'<span class="muted">Kept for history</span>':`<div class="menu-wrap"><button class="btn small menu-button" data-menu="${esc(r.id)}" aria-label="Reservation actions">⋮</button><div class="action-menu hidden" id="menu-${esc(r.id)}"><button data-action="move" data-id="${esc(r.id)}">Move table</button><button data-action="date" data-id="${esc(r.id)}">Move date / time</button><button data-action="edit" data-id="${esc(r.id)}">Edit Reservation</button><button data-action="arrived" data-id="${esc(r.id)}">${r.arrived?'Undo arrival':'Table Arrived'}</button><button data-action="finished" data-id="${esc(r.id)}">${r.finished?'Undo Table Finish':'Table Finish'}</button><button data-action="cancel" data-id="${esc(r.id)}" class="danger">Cancel Reservation</button><button data-action="delete" data-id="${esc(r.id)}" class="danger">Delete Reservation</button></div></div>`}</div></article>`;
+  const recordStatus=String(r.status||'').toUpperCase(),cancelled=recordStatus==='CANCELLED',archived=recordStatus==='ARCHIVED',inactive=cancelled||archived,waiting=!!r.walkIn&&!r.arrived&&!inactive;
+  return `<article class="reservation ${cancelled?'cancelled':archived?'archived':r.finished?'finished':r.arrived?'arrived':''}"><div><div class="res-name">${esc(r.guest)} ${cancelled?'<span class="status cancelled-tag">CANCELLED</span>':archived?'<span class="status archived-tag">ARCHIVED · Kept in history</span>':r.finished?'<span class="status finished-tag">Table Finished</span>':r.arrived?'<span class="status">Arrived</span>':waiting?'<span class="status waiting-tag">Waiting</span>':''}</div><div class="res-meta">${esc(formatTime12(r.time))} · ${esc(r.people)} guests · ${esc(r.phone)}${r.table?' · Table '+esc(r.table):''}</div>${r.notes?`<div class="res-meta">${esc(r.notes)}</div>`:''}</div><div class="res-actions">${inactive?'<span class="muted">Kept for history</span>':`<div class="menu-wrap"><button class="btn small menu-button" data-menu="${esc(r.id)}" aria-label="Reservation actions">⋮</button><div class="action-menu hidden" id="menu-${esc(r.id)}"><button data-action="move" data-id="${esc(r.id)}">Move table</button><button data-action="date" data-id="${esc(r.id)}">Move date / time</button><button data-action="edit" data-id="${esc(r.id)}">Edit Reservation</button><button data-action="arrived" data-id="${esc(r.id)}">${r.arrived?'Undo arrival':'Table Arrived'}</button><button data-action="finished" data-id="${esc(r.id)}">${r.finished?'Undo Table Finish':'Table Finish'}</button><button data-action="cancel" data-id="${esc(r.id)}" class="danger">Cancel Reservation</button><button data-action="archive" data-id="${esc(r.id)}" class="danger">Archive Reservation</button></div></div>`}</div></article>`;
  }).join(''):'<div class="empty">No reservations for this date.</div>';
  renderAvailableTables();renderFloorMap();
 }
@@ -433,7 +433,7 @@ $('reservationForm').onsubmit=async e=>{
 };
 window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(false,r);};
 window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(!r)return;const next=!r.arrived;await update(ref(db,'reservations/'+id),{arrived:next});r.arrived=next;render();};
-window.deleteRecord=async id=>{if(!confirm('Permanently delete this reservation?'))return;await remove(ref(db,'reservations/'+id));};
+
 async function handleAction(action,id){
  const r=records.find(x=>x.id===id);if(!r)return;
  if(action==='edit'){openForm(!!r.walkIn,r);return;}
@@ -443,7 +443,7 @@ async function handleAction(action,id){
   if(!confirm('Cancel this reservation? It will remain visible in red, and its table will become available.'))return;
   await update(ref(db,'reservations/'+id),{status:'CANCELLED',cancelledAt:new Date().toISOString()});return;
  }
- if(action==='delete'){await window.deleteRecord(id);return;}
+ if(action==='archive'){if(!confirm('Archive this reservation? It will be kept in Firebase and remain in the historical record.'))return;await update(ref(db,'reservations/'+id),{status:'ARCHIVED',archivedAt:new Date().toISOString()});return;}
  if(action==='move'){
   const table=prompt('Enter the new table number or combination:',r.table||'');if(table===null||!table.trim())return;
   if(reservationConflicts(table.trim(),r.date,r.time,id)){alert('That table is already reserved during this time.');return;}
@@ -511,6 +511,11 @@ $('downloadImageBtn').onclick=()=>{
   a.href=url;a.download='lulus-reservations-'+selectedDate+'.png';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  },'image/png');
+};
+$('exportAllBtn').onclick=()=>{
+ const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived','Finished','Walk In','Status','Archived At'],...records.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.time||'').localeCompare(String(b.time||''))).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No',r.finished?'Yes':'No',r.walkIn?'Yes':'No',r.status||'ACTIVE',r.archivedAt||''])];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='lulus-reservations-all-history.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 $('exportBtn').onclick=()=>{
  const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived','Status'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No',r.status||'ACTIVE'])];
