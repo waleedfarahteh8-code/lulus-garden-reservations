@@ -31,7 +31,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .wide{grid-column:1/-1}.hidden{display:none!important}
 .listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-.reservation{margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:12px}
+.reservation{margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:12px}.reservation>.res-actions{grid-column:2;grid-row:1;align-self:start}.reservation>.res-actions .menu-wrap{position:static}.reservation>.res-actions .action-menu{right:15px;top:48px}
 .reservation.cancelled{border:2px solid #c94b42;background:#fff5f4}
 .res-name{font-weight:750;font-size:16px}.res-meta{color:var(--muted);font-size:13px;margin-top:5px}
 .res-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:center;gap:6px}
@@ -53,7 +53,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .map-table.waiting{background:#ffe39a;border:1px solid #e4bd55;color:#70500a}
 .map-table:disabled{opacity:.9;cursor:default}
 .reference-plan{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff;margin:12px 0 18px}
-.plan-wrap{position:relative;width:100%;container-type:inline-size;margin:12px 0 18px}.plan-wrap .reference-plan{margin:0}.plan-label{position:absolute;left:9.9%;transform:translate(-50%,-50%);width:5%;height:3%;display:flex;align-items:center;justify-content:center;background:#f6e6d0;color:#111;font-weight:800;font-size:2.6cqw;line-height:1;pointer-events:none}.plan-label.label-35{top:38%}.plan-label.label-34{top:53%}.plan-label.label-33{top:67.2%}
+.plan-wrap{position:relative;width:100%;container-type:inline-size;margin:12px 0 18px}.plan-wrap .reference-plan{margin:0}.plan-label{position:absolute;left:9.9%;transform:translate(-50%,-50%);width:5%;height:3%;display:flex;align-items:center;justify-content:center;background:#bfe4c9;color:#183126;border:1px solid #83c394;border-radius:3px;font-weight:800;font-size:2.6cqw;line-height:1;pointer-events:none}.plan-label.reserved{background:#efb5ae;border-color:#d9796e;color:#742b25}.plan-label.waiting{background:#ffe39a;border-color:#e4bd55;color:#70500a}.plan-label.label-35{top:38%}.plan-label.label-34{top:53%}.plan-label.label-33{top:67.2%}
 .corridor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .corridor-column{display:grid;gap:7px}
 .corridor .map-table{min-height:72px;font-size:12px}
@@ -128,9 +128,9 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
     src="https://raw.githubusercontent.com/waleedfarahteh8-code/lulus-garden-reservations/main/lulus-garden-floor-plan.jpg"
     alt="Lulus Garden original floor plan"
    >
-   <span class="plan-label label-35">39</span>
-   <span class="plan-label label-34">40</span>
-   <span class="plan-label label-33">41</span>
+   <span class="plan-label label-35" data-plan-table="35">39</span>
+   <span class="plan-label label-34" data-plan-table="34">40</span>
+   <span class="plan-label label-33" data-plan-table="33">41</span>
   </div>
  </section>
 
@@ -220,13 +220,23 @@ function reservationConflicts(table,date,time,duration,excludeId=null){
  });
 }
 function pretty(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'});}
+function smallestAvailableTable(area,date,time,people,duration){
+ const options=(tableCatalog[area]||[]).filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time,duration)).sort((a,b)=>a.base-b.base||a.max-b.max||a.id.localeCompare(b.id,undefined,{numeric:true}));
+ return options[0]?.id||'';
+}
+function autoAssignTable(){
+ if(editingId||$('table').dataset.manual==='true')return;
+ const date=$('resDate').value,time=$('time').value,people=Number($('people').value||1),duration=Number($('duration').value||2);
+ $('table').value=(date&&time)?smallestAvailableTable(selectedArea,date,time,people,duration):'';
+}
 function openForm(walk=false,r=null,defaults={}){
  walkInMode=walk;editingId=r?.id||null;
  $('formTitle').textContent=r?'Edit Reservation':walk?'New Walk-in':'New Reservation';
  $('guest').value=r?.guest||'';$('phone').value=r?.phone||'';
  $('resDate').value=r?.date||defaults.date||selectedDate;$('time').value=r?.time||defaults.time||'19:00';
  $('people').value=r?.people||defaults.people||2;$('duration').value=String(r?.duration||defaults.duration||2);
- $('table').value=r?.table||defaults.table||'';$('notes').value=r?.notes||'';
+ $('table').value=r?.table||defaults.table||'';$('table').dataset.manual=(r?.table||defaults.table)?'true':'false';$('notes').value=r?.notes||'';
+ if(!r&&!defaults.table)autoAssignTable();
  $('formPanel').classList.remove('hidden');$('guest').focus();$('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function setAreaButtons(){
@@ -247,7 +257,13 @@ function tableStatus(table,date,time){
  if(!hit)return 'available';
  return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
 }
-function renderFloorMap(){ /* The original floor-plan image is currently the only visible map. Interactive table overlays will be added in the next step. */ }
+function renderFloorMap(){
+ const date=$('mapDate').value||selectedDate,time=$('mapTime').value||'19:00';
+ document.querySelectorAll('[data-plan-table]').forEach(label=>{
+  const originalId=label.dataset.planTable,status=tableStatus(originalId,date,time);
+  label.classList.remove('reserved','waiting');if(status!=='available')label.classList.add(status);
+ });
+}
 function render(){
  $('dateLabel').textContent=pretty(selectedDate);$('dayPicker').value=selectedDate;
  const todays=records.filter(r=>r.date===selectedDate),active=todays.filter(activeRecord);
@@ -274,6 +290,8 @@ $('mapAreaButtons').querySelectorAll('[data-map-area]').forEach(b=>b.onclick=()=
 ['availDate','availTime','availPeople','availDuration'].forEach(id=>{ $(id).addEventListener('input',renderAvailableTables);$(id).addEventListener('change',renderAvailableTables);});
 ['mapDate','mapTime'].forEach(id=>{ $(id).addEventListener('input',renderFloorMap);$(id).addEventListener('change',renderFloorMap);});
 $('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
+$('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
+['resDate','time','people','duration'].forEach(id=>$(id).addEventListener('change',autoAssignTable));
 $('reservationForm').onsubmit=async e=>{
  e.preventDefault();
  const old=editingId?records.find(x=>x.id===editingId):null;
