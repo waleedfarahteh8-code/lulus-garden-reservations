@@ -53,6 +53,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .map-table.waiting{background:#ffe39a;border:1px solid #e4bd55;color:#70500a}
 .map-table:disabled{opacity:.9;cursor:default}
 .reference-plan{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff;margin:12px 0 18px}
+.plan-wrap{position:relative;width:100%;container-type:inline-size;margin:12px 0 18px}.plan-wrap .reference-plan{margin:0}.plan-label{position:absolute;left:9.9%;transform:translate(-50%,-50%);width:5%;height:3%;display:flex;align-items:center;justify-content:center;background:#f6e6d0;color:#111;font-weight:800;font-size:2.6cqw;line-height:1;pointer-events:none}.plan-label.label-35{top:38%}.plan-label.label-34{top:53%}.plan-label.label-33{top:67.2%}
 .corridor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .corridor-column{display:grid;gap:7px}
 .corridor .map-table{min-height:72px;font-size:12px}
@@ -121,11 +122,16 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <span><i class="legend-dot" style="background:#d9796e"></i>Reserved</span>
    <span><i class="legend-dot" style="background:#e4bd55"></i>Waiting / Walk-in</span>
   </div>
-  <img
-   class="reference-plan"
-   src="https://raw.githubusercontent.com/waleedfarahteh8-code/lulus-garden-reservations/main/lulus-garden-floor-plan.jpg"
-   alt="Lulus Garden original floor plan"
-  >
+  <div class="plan-wrap">
+   <img
+    class="reference-plan"
+    src="https://raw.githubusercontent.com/waleedfarahteh8-code/lulus-garden-reservations/main/lulus-garden-floor-plan.jpg"
+    alt="Lulus Garden original floor plan"
+   >
+   <span class="plan-label label-35">39</span>
+   <span class="plan-label label-34">40</span>
+   <span class="plan-label label-33">41</span>
+  </div>
  </section>
 
  <section class="panel"><h3>Quick Search</h3><input id="search" placeholder="Guest name or phone number"></section>
