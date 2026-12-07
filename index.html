@@ -52,7 +52,9 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .map-table.reserved{background:#efb5ae;border:1px solid #d9796e;color:#742b25}
 .map-table.waiting{background:#ffe39a;border:1px solid #e4bd55;color:#70500a}
 .map-table:disabled{opacity:.9;cursor:default}
-.corridor{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;align-items:stretch}
+.reference-plan{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff;margin:12px 0 18px}
+.corridor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.corridor-column{display:grid;gap:7px}
 .corridor .map-table{min-height:72px;font-size:12px}
 .menu-wrap{position:relative;display:inline-block}
 .menu-button{font-size:20px;line-height:1;padding:5px 10px;min-width:36px}
@@ -64,7 +66,6 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .grid{grid-template-columns:1fr}.wide{grid-column:auto}
 .reservation{grid-template-columns:1fr}.res-actions{justify-content:flex-start}
 .section-title{font-size:23px}.map-tables{grid-template-columns:repeat(3,minmax(0,1fr))}
-.corridor{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -120,6 +121,11 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <span><i class="legend-dot" style="background:#d9796e"></i>Reserved</span>
    <span><i class="legend-dot" style="background:#e4bd55"></i>Waiting / Walk-in</span>
   </div>
+  <img
+   class="reference-plan"
+   src="https://raw.githubusercontent.com/waleedfarahteh8-code/lulus-garden-reservations/main/lulus-garden-floor-plan.jpg"
+   alt="Lulus Garden original floor plan"
+  >
   <div id="floorMap" class="floor-map"></div>
   <p class="muted">Tap an available table to start a reservation for that table.</p>
  </section>
@@ -242,12 +248,29 @@ function renderFloorMap(){
  let tables=tableCatalog[mapArea]||[];
  let body='';
  if(mapArea==='INSIDE'){
-  const corridor=['38','33','39','34','40','35','41','36','42'];
-  const corridorTables=corridor.map(id=>tables.find(t=>t.id===id)).filter(Boolean);
-  const other=tables.filter(t=>!corridor.includes(t.id)&&!/[\+]/.test(t.id));
-  body=`<div class="map-zone"><div class="zone-title">MAIN DINING AREA</div><div class="map-tables">${other.map(mapTile).join('')}</div></div>
-  <div class="map-zone"><div class="zone-title">CORRIDOR · TABLES 38–42 WITH 33–36 BETWEEN</div><div class="corridor">${corridorTables.map(mapTile).join('')}</div></div>
-  <div class="map-zone"><div class="zone-title">COMBINED TABLE OPTIONS</div><div class="map-tables">${tables.filter(t=>t.id.includes('+')).map(mapTile).join('')}</div></div>`;
+  const outerIds=['38','39','40','41','42'];
+  const innerIds=['36','35','34','33'];
+  const corridorIds=[...outerIds,...innerIds];
+
+  const outerTables=outerIds.map(id=>tables.find(t=>t.id===id)).filter(Boolean);
+  const innerTables=innerIds.map(id=>tables.find(t=>t.id===id)).filter(Boolean);
+  const other=tables.filter(t=>!corridorIds.includes(t.id)&&!t.id.includes('+'));
+
+  body=`<div class="map-zone">
+    <div class="zone-title">MAIN DINING AREA</div>
+    <div class="map-tables">${other.map(mapTile).join('')}</div>
+  </div>
+  <div class="map-zone">
+    <div class="zone-title">CORRIDOR · OUTER 38–42 / INNER 36–33</div>
+    <div class="corridor">
+      <div class="corridor-column">${outerTables.map(mapTile).join('')}</div>
+      <div class="corridor-column">${innerTables.map(mapTile).join('')}</div>
+    </div>
+  </div>
+  <div class="map-zone">
+    <div class="zone-title">COMBINED TABLE OPTIONS</div>
+    <div class="map-tables">${tables.filter(t=>t.id.includes('+')).map(mapTile).join('')}</div>
+  </div>`;
  }else{
   body=`<div class="map-zone"><div class="zone-title">${mapArea}</div><div class="map-tables">${tables.map(mapTile).join('')}</div></div>`;
  }
