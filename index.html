@@ -53,7 +53,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .map-table.waiting{background:#ffe39a;border:1px solid #e4bd55;color:#70500a}
 .map-table:disabled{opacity:.9;cursor:default}
 .reference-plan{display:block;width:100%;height:auto;max-height:720px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff;margin:12px 0 18px}
-.plan-wrap{position:relative;width:100%;container-type:inline-size;margin:12px 0 18px}.plan-wrap .reference-plan{margin:0}.plan-label{position:absolute;left:9.9%;transform:translate(-50%,-50%);width:5%;height:3%;display:flex;align-items:center;justify-content:center;background:#bfe4c9;color:#183126;border:1px solid #83c394;border-radius:3px;font-weight:800;font-size:2.6cqw;line-height:1;pointer-events:none}.plan-label.reserved{background:#efb5ae;border-color:#d9796e;color:#742b25}.plan-label.waiting{background:#ffe39a;border-color:#e4bd55;color:#70500a}.plan-label.label-35{top:38%}.plan-label.label-34{top:53%}.plan-label.label-33{top:67.2%}
+.plan-wrap{position:relative;width:100%;container-type:inline-size;margin:12px 0 18px}.plan-wrap .reference-plan{margin:0}.table-overlay{position:absolute;transform:translate(-50%,-50%);background:rgba(105,190,125,.58);border:1.5px solid rgba(48,125,70,.85);pointer-events:none;z-index:1}.table-overlay.reserved{background:rgba(224,91,78,.66);border-color:rgba(157,43,35,.9)}.table-overlay.waiting{background:rgba(245,193,58,.7);border-color:rgba(173,126,15,.95)}.table-overlay.diamond{transform:translate(-50%,-50%) rotate(45deg);border-radius:3px}.table-overlay.oval{border-radius:50%}.table-overlay.round{border-radius:15%}.plan-label{z-index:2;position:absolute;left:9.9%;transform:translate(-50%,-50%);width:5%;height:3%;display:flex;align-items:center;justify-content:center;background:#bfe4c9;color:#183126;border:1px solid #83c394;border-radius:3px;font-weight:800;font-size:2.6cqw;line-height:1;pointer-events:none}.plan-label.reserved{background:#efb5ae;border-color:#d9796e;color:#742b25}.plan-label.waiting{background:#ffe39a;border-color:#e4bd55;color:#70500a}.plan-label.label-35{top:38%}.plan-label.label-34{top:53%}.plan-label.label-33{top:67.2%}
 .corridor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .corridor-column{display:grid;gap:7px}
 .corridor .map-table{min-height:72px;font-size:12px}
@@ -128,9 +128,54 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
     src="https://raw.githubusercontent.com/waleedfarahteh8-code/lulus-garden-reservations/main/lulus-garden-floor-plan.jpg"
     alt="Lulus Garden original floor plan"
    >
-   <span class="plan-label label-35" data-plan-table="35">39</span>
-   <span class="plan-label label-34" data-plan-table="34">40</span>
-   <span class="plan-label label-33" data-plan-table="33">41</span>
+   <span class="table-overlay round" data-map-table="49" style="left:10%;top:5.8%;width:7.4%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="48" style="left:23%;top:5.8%;width:7.4%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="47" style="left:36%;top:5.8%;width:7.4%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="46" style="left:49%;top:5.8%;width:7.4%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="45" style="left:62%;top:5.8%;width:7.4%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="44" style="left:75%;top:5.8%;width:7.4%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="43" style="left:88%;top:5.8%;width:7.4%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="38" style="left:10%;top:21.3%;width:8.7%;height:6.2%"></span>
+   <span class="table-overlay diamond" data-map-table="26" style="left:33.8%;top:23.5%;width:7.8%;height:5.5%"></span>
+   <span class="table-overlay round" data-map-table="25" style="left:50%;top:21.5%;width:11.5%;height:6%"></span>
+   <span class="table-overlay diamond" data-map-table="12" style="left:69%;top:23.5%;width:8%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="36" style="left:22.5%;top:29.5%;width:7%;height:6%"></span>
+   <span class="table-overlay round" data-map-table="24" style="left:50%;top:29.2%;width:11.5%;height:5.8%"></span>
+   <span class="table-overlay diamond" data-map-table="27" style="left:34%;top:37%;width:8%;height:5.5%"></span>
+   <span class="table-overlay oval" data-map-table="23" style="left:50.5%;top:39%;width:13.5%;height:8%"></span>
+   <span class="table-overlay diamond" data-map-table="13" style="left:69%;top:37%;width:8%;height:5.5%"></span>
+   <span class="table-overlay round" data-map-table="35" style="left:10%;top:37.8%;width:8%;height:5.7%"></span>
+   <span class="table-overlay round" data-map-table="28" style="left:38%;top:47.5%;width:5.2%;height:8%"></span>
+   <span class="table-overlay round" data-map-table="14" style="left:65%;top:47.5%;width:5.2%;height:8%"></span>
+   <span class="table-overlay round" data-map-table="35" style="left:22.5%;top:47.7%;width:7%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="29" style="left:38%;top:58%;width:5.2%;height:8%"></span>
+   <span class="table-overlay round" data-map-table="15" style="left:65%;top:58%;width:5.2%;height:8%"></span>
+   <span class="table-overlay round" data-map-table="34" style="left:10%;top:53.2%;width:8%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="34" style="left:22.5%;top:59.3%;width:7%;height:5.8%"></span>
+   <span class="table-overlay diamond" data-map-table="30" style="left:34%;top:71.8%;width:8%;height:5.8%"></span>
+   <span class="table-overlay oval" data-map-table="22" style="left:51%;top:71.8%;width:13%;height:8%"></span>
+   <span class="table-overlay diamond" data-map-table="16" style="left:69%;top:71.8%;width:8%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="33" style="left:10%;top:67%;width:8%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="33" style="left:22.5%;top:73%;width:7%;height:5.8%"></span>
+   <span class="table-overlay diamond" data-map-table="31" style="left:34%;top:82%;width:8%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="21" style="left:51%;top:81%;width:11.5%;height:5.8%"></span>
+   <span class="table-overlay diamond" data-map-table="17" style="left:69%;top:82%;width:8%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="42" style="left:10%;top:81.5%;width:8.5%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="20" style="left:51%;top:87%;width:11.5%;height:5.8%"></span>
+   <span class="table-overlay round" data-map-table="11" style="left:84.5%;top:18.7%;width:5.8%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="10" style="left:94%;top:18.7%;width:5.8%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="8" style="left:84.5%;top:25.7%;width:5.8%;height:5%"></span>
+   <span class="table-overlay round" data-map-table="9" style="left:94%;top:25.7%;width:5.8%;height:5%"></span>
+   <span class="table-overlay oval" data-map-table="5" style="left:88%;top:35.2%;width:9.5%;height:6%"></span>
+   <span class="table-overlay round" data-map-table="4" style="left:94%;top:45.8%;width:5.5%;height:8%"></span>
+   <span class="table-overlay round" data-map-table="6" style="left:84%;top:51.8%;width:5.5%;height:7%"></span>
+   <span class="table-overlay round" data-map-table="3" style="left:94%;top:57%;width:5.5%;height:8%"></span>
+   <span class="table-overlay round" data-map-table="7" style="left:84%;top:64.8%;width:5.5%;height:7%"></span>
+   <span class="table-overlay round" data-map-table="2" style="left:94%;top:69%;width:5.5%;height:8%"></span>
+   <span class="table-overlay oval" data-map-table="1" style="left:88%;top:79%;width:9.5%;height:6%"></span>
+   <span class="plan-label label-35" data-plan-table="39">39</span>
+   <span class="plan-label label-34" data-plan-table="40">40</span>
+   <span class="plan-label label-33" data-plan-table="41">41</span>
   </div>
  </section>
 
@@ -259,8 +304,12 @@ function tableStatus(table,date,time){
 }
 function renderFloorMap(){
  const date=$('mapDate').value||selectedDate,time=$('mapTime').value||'19:00';
+ document.querySelectorAll('[data-map-table]').forEach(shape=>{
+  const status=tableStatus(shape.dataset.mapTable,date,time);
+  shape.classList.remove('reserved','waiting');if(status!=='available')shape.classList.add(status);
+ });
  document.querySelectorAll('[data-plan-table]').forEach(label=>{
-  const originalId=label.dataset.planTable,status=tableStatus(originalId,date,time);
+  const status=tableStatus(label.dataset.planTable,date,time);
   label.classList.remove('reserved','waiting');if(status!=='available')label.classList.add(status);
  });
 }
