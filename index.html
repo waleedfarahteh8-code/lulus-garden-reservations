@@ -314,7 +314,7 @@ function renderFloorMap(){
 function render(){
  $('dateLabel').textContent=pretty(selectedDate);$('dayPicker').value=selectedDate;
  const todays=records.filter(r=>r.date===selectedDate),active=todays.filter(activeRecord);
- $('count').textContent=active.length;$('guests').textContent=active.reduce((s,r)=>s+Number(r.people||0),0);$('arrived').textContent=active.filter(r=>r.arrived).length;
+ $('count').textContent=active.length;$('guests').textContent=active.reduce((s,r)=>s+Number(r.people||0),0);$('arrived').textContent=active.filter(r=>r.arrived||r.finished).reduce((sum,r)=>sum+Number(r.people||0),0);
  const q=$('search').value.trim().toLowerCase();
  const shown=todays.filter(r=>!q||String(r.guest||'').toLowerCase().includes(q)||String(r.phone||'').toLowerCase().includes(q)).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
  $('reservationList').innerHTML=shown.length?shown.map(r=>{
@@ -357,7 +357,7 @@ async function handleAction(action,id){
  const r=records.find(x=>x.id===id);if(!r)return;
  if(action==='edit'){openForm(false,r);return;}
  if(action==='arrived'){await update(ref(db,'reservations/'+id),{arrived:!r.arrived});return;}
- if(action==='finished'){await update(ref(db,'reservations/'+id),{finished:!r.finished});return;}
+ if(action==='finished'){const finishing=!r.finished;await update(ref(db,'reservations/'+id),finishing?{finished:true,arrived:true}:{finished:false});return;}
  if(action==='cancel'){
   if(!confirm('Cancel this reservation? It will remain visible in red, and its table will become available.'))return;
   await update(ref(db,'reservations/'+id),{status:'CANCELLED',cancelledAt:new Date().toISOString()});return;
