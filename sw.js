@@ -1,4 +1,4 @@
-const CACHE='lulus-garden-v20';
+const CACHE='lulus-garden-v21';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',e=>e.waitUntil((async()=>{
