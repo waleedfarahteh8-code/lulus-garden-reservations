@@ -161,7 +161,6 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
  </section>
   <div class="muted" style="margin-top:12px">Available tables · 1–49</div>
   <div id="availableList"></div>
-  <div class="hidden"><input id="availPeople" type="number" value="2"><select id="availDuration"><option value="2" selected>2</option><option value="1">1</option></select></div>
  </section>
 
  <div class="muted">DAILY RESERVATION OPERATIONS</div>
@@ -181,7 +180,6 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <div><label for="resDate">Date *</label><input id="resDate" type="date" required></div>
    <div><label for="time">Time *</label><select id="time" required aria-label="Choose reservation time"></select></div>
    <div><label for="people">Number of guests *</label><input id="people" type="number" min="1" max="100" value="2" required></div>
-   <div><label for="duration">Duration</label><select id="duration"><option value="2" selected>2 hours</option><option value="1">1 hour</option></select></div>
    <div><label for="table">Table (optional)</label><input id="table" placeholder="e.g. 12"></div>
    <div class="wide"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" placeholder="Special requests, occasion, etc."></textarea></div>
    <div class="wide form-actions"><button type="button" class="btn" id="cancelBtn">Cancel</button><button class="btn green" type="submit">Save Reservation</button></div>
@@ -252,34 +250,33 @@ function populateHalfHourOptions(id,defaultValue='19:00'){const el=$(id);if(!el)
 function tableTokens(t){const value=String(t||'').trim().toUpperCase();if(value==='STEP LEVEL (1-7)')return ['1','2','3','4','5','6','7'];return value.match(/\d+/g)||[];}
 function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.some(n=>bb.includes(n));}
 function activeRecord(r){return String(r.status||'').toUpperCase()!=='CANCELLED';}
-function reservationConflicts(table,date,time,duration,excludeId=null){
- const start=timeMinutes(time),end=start+Number(duration||2)*60;
- return records.some(r=>{
-  if(r.id===excludeId||!activeRecord(r)||r.finished||r.date!==date||!r.table)return false;
-  const otherStart=timeMinutes(r.time),otherEnd=otherStart+Number(r.duration||2)*60;
-  return tablesOverlap(table,r.table)&&start<otherEnd&&otherStart<end;
- });
+function reservationConflicts(table,date,time,excludeId=null){
+ const start=timeMinutes(time);
+ return records.some(r=>r.id!==excludeId&&activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)===start);
 }
 function pretty(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'});}
-function smallestAvailableTable(area,date,time,people,duration){
- const options=(tableCatalog[area]||[]).filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time,duration)).sort((a,b)=>a.base-b.base||a.max-b.max||a.id.localeCompare(b.id,undefined,{numeric:true}));
+function smallestAvailableTable(area,date,time,people){
+ const options=(tableCatalog[area]||[]).filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time)).sort((a,b)=>a.base-b.base||a.max-b.max||a.id.localeCompare(b.id,undefined,{numeric:true}));
  return options[0]?.id||'';
 }
 function autoAssignTable(){
  if(editingId||$('table').dataset.manual==='true')return;
- const date=$('resDate').value,time=$('time').value,people=Number($('people').value||1),duration=Number($('duration').value||2);
- $('table').value=(date&&time)?smallestAvailableTable(selectedArea,date,time,people,duration):'';
+ const date=$('resDate').value,time=$('time').value,people=Number($('people').value||1);
+ $('table').value=(date&&time)?smallestAvailableTable(selectedArea,date,time,people):'';
 }
+function populateMinuteOptions(id){const el=$(id);if(!el)return;const current=el.value;el.innerHTML='';for(let mins=0;mins<1440;mins++){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current;}
+function currentLocalTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function openForm(walk=false,r=null,defaults={}){
  walkInMode=walk||!!r?.walkIn;editingId=r?.id||null;
+ if(walkInMode)populateMinuteOptions('time');else populateHalfHourOptions('time');
  if(walkInMode)$('availabilityPanel').classList.add('hidden');
  $('formTitle').textContent=r?'Edit Reservation':walk?'New Walk-in':'New Reservation';
  $('guestField').classList.toggle('hidden',false);
  $('phoneField').classList.toggle('hidden',walkInMode);
  $('guest').value=walkInMode?'Walk In':(r?.guest||'');$('guest').readOnly=walkInMode;
  $('phone').value=walkInMode?'':(r?.phone||'');$('phone').required=!walkInMode;
- $('resDate').value=r?.date||defaults.date||selectedDate;$('time').value=r?.time||defaults.time||'19:00';
- $('people').value=r?.people||defaults.people||2;$('duration').value=String(r?.duration||defaults.duration||2);
+ $('resDate').value=r?.date||defaults.date||selectedDate;$('time').value=r?.time||(walkInMode?currentLocalTime():(defaults.time||'19:00'));
+ $('people').value=r?.people||defaults.people||2;
  $('table').value=r?.table||defaults.table||'';$('table').dataset.manual=(r?.table||defaults.table)?'true':'false';$('notes').value=r?.notes||'';
  if(!r&&!defaults.table)autoAssignTable();
  $('formPanel').classList.remove('hidden');
@@ -291,18 +288,18 @@ function setAreaButtons(){
 }
 function renderAvailableTables(){
  if($('availabilityPanel').classList.contains('hidden'))return;
- const date=$('availDate').value,time=$('availTime').value,people=Number($('availPeople').value||1),duration=Number($('availDuration').value||2);
+ const date=$('availDate').value,time=$('availTime').value,people=Number($('availPeople').value||1);
  if(!date||!time){$('availableList').innerHTML='<div class="empty">Choose a date and time.</div>';return;}
  const options=[...(tableCatalog.INSIDE||[]),...(tableCatalog.TERRACE||[])]
   .filter(t=>/^\\d+$/.test(t.id)&&Number(t.id)>=1&&Number(t.id)<=49)
-  .filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time,duration))
+  .filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time))
   .sort((a,b)=>Number(a.id)-Number(b.id));
  $('availableList').innerHTML=options.length?options.map(t=>`<div class="table-option"><div><strong>Table ${esc(t.id)}</strong><div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div></div><button class="btn small green" data-pick-table="${esc(t.id)}">Select</button></div>`).join(''):'<div class="empty">No available tables from 1 to 49 match this search.</div>';
- $('availableList').querySelectorAll('[data-pick-table]').forEach(b=>b.onclick=()=>{const table=b.dataset.pickTable;$('availabilityPanel').classList.add('hidden');openForm(false,null,{table,date,time,people,duration});});
+ $('availableList').querySelectorAll('[data-pick-table]').forEach(b=>b.onclick=()=>{const table=b.dataset.pickTable;$('availabilityPanel').classList.add('hidden');openForm(false,null,{table,date,time,people});});
 }
 function tableStatus(table,date,time){
  const start=timeMinutes(time);
- const hit=records.find(r=>activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&start<timeMinutes(r.time)+Number(r.duration||2)*60&&timeMinutes(r.time)<start+Number(r.duration||2)*60);
+ const hit=records.find(r=>activeRecord(r)&&!r.finished&&r.date===date&&r.table&&tablesOverlap(table,r.table)&&timeMinutes(r.time)===start);
  if(!hit)return 'available';
  if(hit.arrived)return 'arrived';
   return ((hit.walkIn&&!hit.arrived)||String(hit.status||'').toUpperCase()==='WAITING')?'waiting':'reserved';
@@ -325,8 +322,8 @@ function renderMergedTables(date,time){
    if(!activeRecord(r)||r.finished||r.date!==date||!r.table)return false;
    const actual=tableTokens(r.table).sort((a,b)=>Number(a)-Number(b));
    if(actual.length!==wanted.length||!wanted.every((n,i)=>n===actual[i]))return false;
-   const rs=timeMinutes(r.time),re=rs+Number(r.duration||2)*60;
-   return start<re&&rs<start+30;
+   const rs=timeMinutes(r.time);
+   return rs===start;
   });
   document.querySelectorAll('[data-map-table],[data-plan-table]').forEach(el=>{
    const tableId=el.dataset.mapTable||el.dataset.planTable;
@@ -379,13 +376,13 @@ $('availableBtn').onclick=()=>{const opening=$('availabilityPanel').classList.co
 $('availDate').addEventListener('input',renderFloorMap);$('availDate').addEventListener('change',renderFloorMap);$('availTime').addEventListener('change',renderFloorMap);
 $('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
 $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
-['resDate','time','people','duration'].forEach(id=>$(id).addEventListener('change',autoAssignTable));
+['resDate','time','people'].forEach(id=>$(id).addEventListener('change',autoAssignTable));
 $('reservationForm').onsubmit=async e=>{
  e.preventDefault();
  const old=editingId?records.find(x=>x.id===editingId):null;
- const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),duration:Number($('duration').value||2),notes:$('notes').value.trim(),arrived:old?.arrived||false,walkIn:old?!!old.walkIn:walkInMode};
+ const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),notes:$('notes').value.trim(),arrived:old?.arrived||false,walkIn:old?!!old.walkIn:walkInMode};
  if(old?.status)r.status=old.status;
- if(r.table&&reservationConflicts(r.table,r.date,r.time,r.duration,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
+ if(r.table&&reservationConflicts(r.table,r.date,r.time,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
  try{
   if(editingId)await update(ref(db,'reservations/'+editingId),r);
   else await set(push(reservationsRef),r);
@@ -407,13 +404,13 @@ async function handleAction(action,id){
  if(action==='delete'){await window.deleteRecord(id);return;}
  if(action==='move'){
   const table=prompt('Enter the new table number or combination:',r.table||'');if(table===null||!table.trim())return;
-  if(reservationConflicts(table.trim(),r.date,r.time,r.duration,id)){alert('That table is already reserved during this time.');return;}
+  if(reservationConflicts(table.trim(),r.date,r.time,id)){alert('That table is already reserved during this time.');return;}
   await update(ref(db,'reservations/'+id),{table:table.trim()});return;
  }
  if(action==='date'){
   const date=prompt('New date (YYYY-MM-DD):',r.date||selectedDate);if(date===null||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
   const time=prompt('New time (HH:MM):',r.time||'19:00');if(time===null||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return;
-  if(r.table&&reservationConflicts(r.table,date,time,r.duration,id)){alert('That table is already reserved during the new time.');return;}
+  if(r.table&&reservationConflicts(r.table,date,time,id)){alert('That table is already reserved during the new time.');return;}
   await update(ref(db,'reservations/'+id),{date,time});selectedDate=date;render();
  }
 }
@@ -441,7 +438,7 @@ $('downloadImageBtn').onclick=()=>{
  const rows=dayRecords.map(r=>{
   const title=String(r.guest||'Guest');
   const status=String(r.status||'').toUpperCase()==='CANCELLED'?'CANCELLED':r.finished?'TABLE FINISHED':r.arrived?'ARRIVED':r.walkIn?'WAITING':'RESERVATION';
-  const meta=[formatTime12(r.time),String(r.people||0)+' guests',r.phone||'',r.table?'Table '+r.table:'No table',String(r.duration||2)+' hours'].filter(Boolean).join('   ·   ');
+  const meta=[formatTime12(r.time),String(r.people||0)+' guests',r.phone||'',r.table?'Table '+r.table:'No table'].filter(Boolean).join('   ·   ');
   const notes=r.notes?wrapText('Notes: '+r.notes, width-pad*2-44,'23px Arial, sans-serif'):[];
   return {title,status,meta,notes,height:104+notes.length*31};
  });
@@ -474,7 +471,7 @@ $('downloadImageBtn').onclick=()=>{
  },'image/png');
 };
 $('exportBtn').onclick=()=>{
- const rows=[['Date','Time','Guest','Phone','Guests','Table','Duration (hours)','Notes','Arrived','Status'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.duration||2,r.notes,r.arrived?'Yes':'No',r.status||'ACTIVE'])];
+ const rows=[['Date','Time','Guest','Phone','Guests','Table','Notes','Arrived','Status'],...records.filter(r=>r.date===selectedDate).map(r=>[r.date,r.time,r.guest,r.phone,r.people,r.table,r.notes,r.arrived?'Yes':'No',r.status||'ACTIVE'])];
  const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=`lulus-reservations-${selectedDate}.csv`;a.click();URL.revokeObjectURL(a.href);
 };
