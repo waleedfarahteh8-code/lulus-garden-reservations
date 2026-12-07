@@ -273,6 +273,7 @@ function autoAssignTable(){
 }
 function openForm(walk=false,r=null,defaults={}){
  walkInMode=walk||!!r?.walkIn;editingId=r?.id||null;
+ if(walkInMode)$('availabilityPanel').classList.add('hidden');
  $('formTitle').textContent=r?'Edit Reservation':walk?'New Walk-in':'New Reservation';
  $('guestField').classList.toggle('hidden',false);
  $('phoneField').classList.toggle('hidden',walkInMode);
@@ -282,7 +283,8 @@ function openForm(walk=false,r=null,defaults={}){
  $('people').value=r?.people||defaults.people||2;$('duration').value=String(r?.duration||defaults.duration||2);
  $('table').value=r?.table||defaults.table||'';$('table').dataset.manual=(r?.table||defaults.table)?'true':'false';$('notes').value=r?.notes||'';
  if(!r&&!defaults.table)autoAssignTable();
- $('formPanel').classList.remove('hidden');$('guest').focus();$('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ $('formPanel').classList.remove('hidden');
+ requestAnimationFrame(()=>{$('formPanel').scrollIntoView({behavior:'smooth',block:'start'});if(!walkInMode)$('guest').focus();});
 }
 function setAreaButtons(){
  $('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.classList.toggle('active',b.dataset.area===selectedArea));
