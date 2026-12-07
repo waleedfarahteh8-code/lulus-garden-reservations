@@ -1,4 +1,4 @@
-const CACHE='lulus-garden-v2';
+const CACHE='lulus-garden-v3';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',e=>e.waitUntil((async()=>{
@@ -13,6 +13,24 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
   await self.clients.claim();
 })()));
 
-self.addEventListener('fetch',e=>e.respondWith(
-  caches.match(e.request).then(r=>r||fetch(e.request))
-));
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET')return;
+  const url=new URL(e.request.url);
+  const isAppPage=url.origin===self.location.origin&&(url.pathname.endsWith('/')||url.pathname.endsWith('/index.html'));
+  if(isAppPage){
+    e.respondWith((async()=>{
+      try{
+        const fresh=await fetch(e.request);
+        if(fresh&&fresh.ok){
+          const c=await caches.open(CACHE);
+          c.put(e.request,fresh.clone());
+        }
+        return fresh;
+      }catch(error){
+        return (await caches.match(e.request))||(await caches.match('./index.html'));
+      }
+    })());
+    return;
+  }
+  e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));
+});
