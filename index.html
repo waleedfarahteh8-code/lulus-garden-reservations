@@ -323,7 +323,7 @@ function renderMergedTables(date,time){
    const actual=tableTokens(r.table).sort((a,b)=>Number(a)-Number(b));
    if(actual.length!==wanted.length||!wanted.every((n,i)=>n===actual[i]))return false;
    const rs=timeMinutes(r.time);
-   return rs===start;
+   return rs<=start;
   });
   document.querySelectorAll('[data-map-table],[data-plan-table]').forEach(el=>{
    const tableId=el.dataset.mapTable||el.dataset.planTable;
