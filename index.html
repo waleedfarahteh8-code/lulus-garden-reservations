@@ -177,8 +177,8 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
  <section class="panel hidden" id="formPanel">
   <h3 id="formTitle">New Reservation</h3>
   <form id="reservationForm" class="grid">
-   <div><label for="guest">Guest name *</label><input id="guest" required placeholder="Guest name"></div>
-   <div><label for="phone">Phone number *</label><input id="phone" required inputmode="tel" placeholder="07XXXXXXXX"></div>
+   <div id="guestField"><label for="guest">Guest name *</label><input id="guest" required placeholder="Guest name"></div>
+   <div id="phoneField"><label for="phone">Phone number *</label><input id="phone" required inputmode="tel" placeholder="07XXXXXXXX"></div>
    <div><label for="resDate">Date *</label><input id="resDate" type="date" required></div>
    <div><label for="time">Time *</label><select id="time" required aria-label="Choose reservation time"></select></div>
    <div><label for="people">Number of guests *</label><input id="people" type="number" min="1" max="100" value="2" required></div>
@@ -272,9 +272,12 @@ function autoAssignTable(){
  $('table').value=(date&&time)?smallestAvailableTable(selectedArea,date,time,people,duration):'';
 }
 function openForm(walk=false,r=null,defaults={}){
- walkInMode=walk;editingId=r?.id||null;
+ walkInMode=walk||!!r?.walkIn;editingId=r?.id||null;
  $('formTitle').textContent=r?'Edit Reservation':walk?'New Walk-in':'New Reservation';
- $('guest').value=r?.guest||'';$('phone').value=r?.phone||'';
+ $('guestField').classList.toggle('hidden',false);
+ $('phoneField').classList.toggle('hidden',walkInMode);
+ $('guest').value=walkInMode?'Walk In':(r?.guest||'');$('guest').readOnly=walkInMode;
+ $('phone').value=walkInMode?'':(r?.phone||'');$('phone').required=!walkInMode;
  $('resDate').value=r?.date||defaults.date||selectedDate;$('time').value=r?.time||defaults.time||'19:00';
  $('people').value=r?.people||defaults.people||2;$('duration').value=String(r?.duration||defaults.duration||2);
  $('table').value=r?.table||defaults.table||'';$('table').dataset.manual=(r?.table||defaults.table)?'true':'false';$('notes').value=r?.notes||'';
@@ -341,7 +344,7 @@ $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
 $('reservationForm').onsubmit=async e=>{
  e.preventDefault();
  const old=editingId?records.find(x=>x.id===editingId):null;
- const r={...(old||{}),guest:$('guest').value.trim(),phone:$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),duration:Number($('duration').value||2),notes:$('notes').value.trim(),arrived:old?.arrived||false,walkIn:old?!!old.walkIn:walkInMode};
+ const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),duration:Number($('duration').value||2),notes:$('notes').value.trim(),arrived:old?.arrived||false,walkIn:old?!!old.walkIn:walkInMode};
  if(old?.status)r.status=old.status;
  if(r.table&&reservationConflicts(r.table,r.date,r.time,r.duration,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
  try{
@@ -355,7 +358,7 @@ window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(r)await upda
 window.deleteRecord=async id=>{if(!confirm('Permanently delete this reservation?'))return;await remove(ref(db,'reservations/'+id));};
 async function handleAction(action,id){
  const r=records.find(x=>x.id===id);if(!r)return;
- if(action==='edit'){openForm(false,r);return;}
+ if(action==='edit'){openForm(!!r.walkIn,r);return;}
  if(action==='arrived'){await update(ref(db,'reservations/'+id),{arrived:!r.arrived});return;}
  if(action==='finished'){const finishing=!r.finished;await update(ref(db,'reservations/'+id),finishing?{finished:true,arrived:true}:{finished:false});return;}
  if(action==='cancel'){
