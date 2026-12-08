@@ -98,6 +98,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   <div class="availability-fields">
    <div class="availability-field"><label for="availDate">Date</label><input id="availDate" type="date"></div>
    <div class="availability-field"><label for="availTime">Time</label><select id="availTime" aria-label="Choose available tables time"></select></div>
+   <div class="availability-field"><label for="availPeople">Guests</label><input id="availPeople" type="number" min="1" max="100" value="2" aria-label="Number of guests"></div>
   </div>
  <section class="panel">
   <div class="listhead"><h3 style="margin:0">Floor Map</h3><span class="muted">Selected date · map time</span></div>
@@ -283,6 +284,7 @@ function autoAssignTable(){
 function populateMinuteOptions(id){const el=$(id);if(!el)return;const current=el.value;el.innerHTML='';for(let mins=0;mins<1440;mins++){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current;}
 function currentLocalTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function openForm(walk=false,r=null,defaults={}){
+ $('availabilityPanel').classList.add('hidden');
  walkInMode=walk||!!r?.walkIn;editingId=r?.id||null;
  if(walkInMode)populateMinuteOptions('time');else populateHalfHourOptions('time');
  if(walkInMode)$('availabilityPanel').classList.add('hidden');
@@ -418,7 +420,7 @@ if(planWrap){
   if(el&&planWrap.contains(el)){e.preventDefault();chooseMapTable(el);}
  });
 }
-['availDate','availTime'].forEach(id=>{ $(id).addEventListener('input',()=>{renderFloorMap();renderAvailableTables();});$(id).addEventListener('change',()=>{renderFloorMap();renderAvailableTables();});});
+['availDate','availTime','availPeople'].forEach(id=>{ $(id).addEventListener('input',()=>{renderFloorMap();renderAvailableTables();});$(id).addEventListener('change',()=>{renderFloorMap();renderAvailableTables();});});
 $('availDate').addEventListener('input',renderFloorMap);$('availDate').addEventListener('change',renderFloorMap);$('availTime').addEventListener('change',renderFloorMap);
 $('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
 $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
