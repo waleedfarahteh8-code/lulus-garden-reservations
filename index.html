@@ -97,8 +97,8 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   <h3>Available Tables</h3>
   <div class="availability-fields">
    <div class="availability-field"><label for="availDate">Date</label><input id="availDate" type="date"></div>
-   <div class="availability-field"><label for="availTime">Time</label><select id="availTime" aria-label="Choose available tables time"></select></div>
-   <div class="availability-field"><label for="availPeople">Guests</label><input id="availPeople" type="number" min="1" max="100" value="2" aria-label="Number of guests"></div>
+   <div class="availability-field"><label for="availTime">Time</label><input id="availTime" type="time" aria-label="Choose available tables time"></div>
+   <input id="availPeople" type="hidden" value="2">
   </div>
  <section class="panel">
   <div class="listhead"><h3 style="margin:0">Floor Map</h3><span class="muted">Selected date · map time</span></div>
@@ -251,7 +251,7 @@ tableCatalog['STEP LEVEL'] = [...tableCatalog.INSIDE.filter(t=>/^[1-7]$/.test(t.
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function timeMinutes(v){const raw=String(v||'00:00').trim();const m=raw.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);if(!m)return 0;let h=Number(m[1]),min=Number(m[2]);if(m[3]){const ap=m[3].toUpperCase();h=h%12+(ap==='PM'?12:0);}return h*60+min;}
 function formatTime12(v){const mins=timeMinutes(v),h=Math.floor(mins/60)%24,m=mins%60;return `${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;}
-function populateMapTimeOptions(){const el=$('availTime'),current=el.value||'19:00';el.innerHTML='';for(let mins=0;mins<1440;mins+=30){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current||'19:00';}
+function populateMapTimeOptions(){const el=$('availTime');if(el)el.value=currentLocalTime();}
 function populateHalfHourOptions(id,defaultValue='19:00'){const el=$(id);if(!el)return;const current=el.value||defaultValue;el.innerHTML='';for(let mins=0;mins<1440;mins+=30){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current;}
 function tableTokens(t){const value=String(t||'').trim().toUpperCase();if(value==='STEP LEVEL (1-7)')return ['1','2','3','4','5','6','7'];return value.match(/\d+/g)||[];}
 function tablesOverlap(a,b){const aa=tableTokens(a),bb=tableTokens(b);return aa.some(n=>bb.includes(n));}
@@ -388,7 +388,7 @@ onValue(reservationsRef,snapshot=>{
 
 $('newBtn').onclick=()=>openForm();
 $('walkBtn').onclick=()=>openForm(true);
-$('availableBtn').onclick=()=>{const opening=$('availabilityPanel').classList.contains('hidden');$('availabilityPanel').classList.toggle('hidden');if(opening){$('availDate').value=selectedDate;renderFloorMap();renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});}};
+$('availableBtn').onclick=()=>{const opening=$('availabilityPanel').classList.contains('hidden');$('availabilityPanel').classList.toggle('hidden');if(opening){$('availDate').value=selectedDate;populateMapTimeOptions();renderFloorMap();renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});}};
 $('plan-wrap');
 const planWrap=document.querySelector('.plan-wrap');
 if(planWrap){
