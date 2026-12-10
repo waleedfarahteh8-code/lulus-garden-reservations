@@ -83,6 +83,9 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 /* Keep area selectors out of the Floor Map; selectors remain in Available Tables. */
 #mapAreaButtons{display:none!important}
 
+
+.table-choice-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:122}.table-choice-modal{position:fixed;z-index:123;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 28px));padding:20px;background:#fff;border:1px solid #d8ded9;border-radius:14px;box-shadow:0 18px 55px #0005}.table-choice-modal h3{margin:0 0 16px}.table-choice-actions{display:grid;gap:10px}.table-choice-actions button{width:100%}
+.form-modal-backdrop{z-index:130}#formPanel.form-modal{z-index:131}
 </style>
 </head>
 <body><header><div class="brand"><svg class="brand-mark" viewBox="0 0 52 52" role="img" aria-label="Lulu's Garden original square logo"><rect x="1.5" y="1.5" width="49" height="49" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="14" r="7.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 9.5c4.5-4 11-3 14 2.5 2.5 4.5 1 9.5-3 12.5-4 3-9 1.8-12-2M27 3.5 48.5 25 27 48.5M27 3.5c-1.5 10 7.5 19.5 21.5 21.5M3.5 27 25 48.5M3.5 27c10-1.5 19.5 7.5 21.5 21.5M5 44 20 29" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-copy"><span class="brand-wordmark">LULU’S GARDEN</span><span class="brand-tagline">RESTAURANT &amp; CAFE</span></span></div><div class="online">● Reservation Desk</div></header>
@@ -184,6 +187,9 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
  </section>
 
  <section class="panel"><h3>Quick Search</h3><input id="search" placeholder="Guest name or phone number"></section>
+
+ <div class="table-choice-backdrop hidden" id="tableChoiceBackdrop"></div>
+ <section class="table-choice-modal hidden" id="tableChoiceModal" role="dialog" aria-modal="true" aria-labelledby="tableChoiceTitle"><h3 id="tableChoiceTitle">Reservation</h3><div class="table-choice-actions"><button type="button" class="btn green" id="tableChoiceNew">New Reservation</button><button type="button" class="btn" id="tableChoiceWalk">Walk-in</button><button type="button" class="btn" id="tableChoiceCancel">Cancel</button></div></section>
  <div class="form-modal-backdrop hidden" id="formBackdrop"></div>
  <div class="guest-count-backdrop hidden" id="guestCountBackdrop"></div>
  <section class="guest-count-modal hidden" id="guestCountModal" role="dialog" aria-modal="true" aria-labelledby="guestCountTitle">
@@ -301,7 +307,7 @@ function autoAssignTable(){
 function populateMinuteOptions(id){const el=$(id);if(!el)return;const current=el.value;el.innerHTML='';for(let mins=0;mins<1440;mins++){const value=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');const option=document.createElement('option');option.value=value;option.textContent=formatTime12(value);el.appendChild(option);}el.value=current;}
 function currentLocalTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function openForm(walk=false,r=null,defaults={}){
- $('availabilityPanel').classList.add('hidden');
+ if(!defaults.keepMap)$('availabilityPanel').classList.add('hidden');
  walkInMode=walk||!!r?.walkIn;editingId=r?.id||null;
  if(walkInMode)populateMinuteOptions('time');else populateHalfHourOptions('time');
  if(walkInMode)$('availabilityPanel').classList.add('hidden');
@@ -456,10 +462,16 @@ $('guestCountSave').onclick=async()=>{
 };
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
- if(!$('guestCountModal').classList.contains('hidden'))closeGuestCountModal();
+ if(!$('tableChoiceModal').classList.contains('hidden'))closeTableChoice();
+ else if(!$('guestCountModal').classList.contains('hidden'))closeGuestCountModal();
  else if(!$('availabilityPanel').classList.contains('hidden'))closeAvailabilityModal();
 });
 
+let pendingMapSelection=null;
+function closeTableChoice(){ $('tableChoiceBackdrop').classList.add('hidden');$('tableChoiceModal').classList.add('hidden');pendingMapSelection=null; }
+$('tableChoiceCancel').onclick=closeTableChoice;$('tableChoiceBackdrop').onclick=closeTableChoice;
+$('tableChoiceNew').onclick=()=>{if(!pendingMapSelection)return;const d={...pendingMapSelection};closeTableChoice();openForm(false,null,d);};
+$('tableChoiceWalk').onclick=()=>{if(!pendingMapSelection)return;const d={...pendingMapSelection};closeTableChoice();openForm(true,null,d);};
 const planWrap=document.querySelector('.plan-wrap');
 if(planWrap){
  planWrap.querySelectorAll('[data-map-table],[data-plan-table]').forEach(el=>{
@@ -479,8 +491,8 @@ if(planWrap){
    alert('Reservation details could not be found for table '+id+'.');
    return;
   }
-  $('availabilityPanel').classList.add('hidden');
-  openForm(false,null,{table:id,date,time,people:2});
+  pendingMapSelection={table:id,date,time,people:2,keepMap:true};
+  $('tableChoiceBackdrop').classList.remove('hidden');$('tableChoiceModal').classList.remove('hidden');$('tableChoiceNew').focus();
  };
  planWrap.addEventListener('click',e=>{
   const el=e.target.closest('[data-map-table],[data-plan-table],[data-merged-table]');
