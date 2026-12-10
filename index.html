@@ -502,7 +502,7 @@ $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
 $('reservationForm').onsubmit=async e=>{
  e.preventDefault();
  const old=editingId?records.find(x=>x.id===editingId):null;
- const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),notes:$('notes').value.trim(),arrived:old?.arrived||(walkInMode&&!old),walkIn:old?!!old.walkIn:walkInMode};
+ const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),notes:$('notes').value.trim(),arrived:old?.arrived||(walkInMode&&!old),...(walkInMode&&!old?{arrivedAt:currentLocalTime()}:{}),walkIn:old?!!old.walkIn:walkInMode};
  if(old?.status)r.status=old.status;
  if(r.table&&reservationConflicts(r.table,r.date,r.time,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
  try{
