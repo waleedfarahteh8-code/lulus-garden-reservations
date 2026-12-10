@@ -186,8 +186,10 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
  <div class="form-modal-backdrop hidden" id="formBackdrop"></div>
  <div class="guest-count-backdrop hidden" id="guestCountBackdrop"></div>
  <section class="guest-count-modal hidden" id="guestCountModal" role="dialog" aria-modal="true" aria-labelledby="guestCountTitle">
-  <h3 id="guestCountTitle">Table Guests</h3>
-  <label for="seatedGuests">Number of Guests</label>
+  <h3 id="guestCountTitle">Table Arrival Details</h3>
+  <label for="arrivalTime">Arrival Time</label>
+  <input id="arrivalTime" type="time" step="60">
+  <label for="seatedGuests" style="margin-top:12px">Number of Guests</label>
   <input id="seatedGuests" type="number" min="1" max="100" step="1" required>
   <div class="guest-count-actions"><button type="button" class="btn" id="guestCountCancel">Cancel</button><button type="button" class="btn green" id="guestCountSave">Save</button></div>
  </section>
@@ -410,6 +412,7 @@ let guestCountRecordId=null;
 function openGuestCountModal(record){
  guestCountRecordId=record.id;
  $('seatedGuests').value=Number(record.people||1);
+ $('arrivalTime').value=record.arrivedAt||'';
  $('guestCountBackdrop').classList.remove('hidden');
  $('guestCountModal').classList.remove('hidden');
  $('seatedGuests').focus();
@@ -427,8 +430,11 @@ $('guestCountSave').onclick=async()=>{
  if(!Number.isInteger(count)||count<1||count>100){alert('Enter a number of guests between 1 and 100.');return;}
  if(!guestCountRecordId)return;
  const id=guestCountRecordId;
+ const arrivalTime=$('arrivalTime').value;
  try{
-  await update(ref(db,'reservations/'+id),{people:count});
+  const changes={people:count};
+  if(arrivalTime)changes.arrivedAt=arrivalTime;
+  await update(ref(db,'reservations/'+id),changes);
   closeGuestCountModal();
  }catch(error){alert('Could not update guest count: '+error.message);}
 };
@@ -490,13 +496,13 @@ $('reservationForm').onsubmit=async e=>{
  }catch(error){alert('Could not save reservation: '+error.message);}
 };
 window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(false,r);};
-window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(!r)return;const next=!r.arrived;await update(ref(db,'reservations/'+id),{arrived:next});r.arrived=next;render();};
+window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(!r)return;const next=!r.arrived;const arrivedAt=next?currentLocalTime():null;await update(ref(db,'reservations/'+id),next?{arrived:true,arrivedAt}:{arrived:false,arrivedAt:null});r.arrived=next;if(next)r.arrivedAt=arrivedAt;else delete r.arrivedAt;render();};
 
 async function handleAction(action,id){
  const r=records.find(x=>x.id===id);if(!r)return;
  if(action==='edit'){openForm(!!r.walkIn,r);return;}
- if(action==='arrived'){const next=!r.arrived;await update(ref(db,'reservations/'+id),{arrived:next});r.arrived=next;render();return;}
- if(action==='finished'){const finishing=!r.finished;await update(ref(db,'reservations/'+id),finishing?{finished:true,arrived:true}:{finished:false});return;}
+ if(action==='arrived'){const next=!r.arrived;const arrivedAt=next?currentLocalTime():null;await update(ref(db,'reservations/'+id),next?{arrived:true,arrivedAt}:{arrived:false,arrivedAt:null});r.arrived=next;if(next)r.arrivedAt=arrivedAt;else delete r.arrivedAt;render();return;}
+ if(action==='finished'){const finishing=!r.finished;const changes=finishing?{finished:true,arrived:true,...(!r.arrivedAt?{arrivedAt:currentLocalTime()}:{})}:{finished:false};await update(ref(db,'reservations/'+id),changes);return;}
  if(action==='cancel'){
   if(!confirm('Cancel this reservation? It will remain visible in red, and its table will become available.'))return;
   await update(ref(db,'reservations/'+id),{status:'CANCELLED',cancelledAt:new Date().toISOString()});return;
