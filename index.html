@@ -49,6 +49,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 #formPanel.form-modal{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 28px));max-height:88dvh;overflow-y:auto;margin:0;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9}
 #formPanel.form-modal h3{position:sticky;top:-15px;background:#fff;padding:2px 0 10px;z-index:1}
 @media(max-width:650px){#formPanel.form-modal{width:calc(100vw - 22px);max-height:86dvh;padding:14px}.form-modal-backdrop{background:rgba(15,25,20,.64)}}
+.guest-count-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:100}.guest-count-modal{position:fixed;z-index:101;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 28px));margin:0;padding:20px;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;border-radius:14px;background:#fff}.guest-count-modal h3{margin:0 0 16px}.guest-count-modal input{width:100%;margin-top:7px}.guest-count-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
 .legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
 .floor-map{display:grid;gap:10px}
@@ -183,6 +184,13 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 
  <section class="panel"><h3>Quick Search</h3><input id="search" placeholder="Guest name or phone number"></section>
  <div class="form-modal-backdrop hidden" id="formBackdrop"></div>
+ <div class="guest-count-backdrop hidden" id="guestCountBackdrop"></div>
+ <section class="guest-count-modal hidden" id="guestCountModal" role="dialog" aria-modal="true" aria-labelledby="guestCountTitle">
+  <h3 id="guestCountTitle">Table Guests</h3>
+  <label for="seatedGuests">Number of Guests</label>
+  <input id="seatedGuests" type="number" min="1" max="100" step="1" required>
+  <div class="guest-count-actions"><button type="button" class="btn" id="guestCountCancel">Cancel</button><button type="button" class="btn green" id="guestCountSave">Save</button></div>
+ </section>
  <section class="panel hidden form-modal" id="formPanel" role="dialog" aria-modal="true" aria-labelledby="formTitle">
   <h3 id="formTitle">New Reservation</h3>
   <form id="reservationForm" class="grid">
@@ -397,6 +405,36 @@ $('newBtn').onclick=()=>openForm();
 $('walkBtn').onclick=()=>openForm(true);
 $('availableBtn').onclick=()=>{const opening=$('availabilityPanel').classList.contains('hidden');$('availabilityPanel').classList.toggle('hidden');if(opening){$('availDate').value=selectedDate;populateMapTimeOptions();renderFloorMap();renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});}};
 $('plan-wrap');
+let guestCountRecordId=null;
+function openGuestCountModal(record){
+ guestCountRecordId=record.id;
+ $('seatedGuests').value=Number(record.people||1);
+ $('guestCountBackdrop').classList.remove('hidden');
+ $('guestCountModal').classList.remove('hidden');
+ $('seatedGuests').focus();
+ $('seatedGuests').select();
+}
+function closeGuestCountModal(){
+ $('guestCountBackdrop').classList.add('hidden');
+ $('guestCountModal').classList.add('hidden');
+ guestCountRecordId=null;
+}
+$('guestCountCancel').onclick=closeGuestCountModal;
+$('guestCountBackdrop').onclick=closeGuestCountModal;
+$('guestCountSave').onclick=async()=>{
+ const count=Number($('seatedGuests').value);
+ if(!Number.isInteger(count)||count<1||count>100){alert('Enter a number of guests between 1 and 100.');return;}
+ if(!guestCountRecordId)return;
+ const id=guestCountRecordId;
+ try{
+  await update(ref(db,'reservations/'+id),{people:count});
+  closeGuestCountModal();
+ }catch(error){alert('Could not update guest count: '+error.message);}
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('guestCountModal').classList.contains('hidden'))closeGuestCountModal();
+});
+
 const planWrap=document.querySelector('.plan-wrap');
 if(planWrap){
  planWrap.querySelectorAll('[data-map-table],[data-plan-table]').forEach(el=>{
@@ -410,6 +448,10 @@ if(planWrap){
   const date=$('availDate').value||selectedDate;
   const time=$('availTime').value||'19:00';
   const status=tableStatus(id,date,time);
+  if(status==='arrived'){
+   const hit=records.find(r=>r.table&&tablesOverlap(id,r.table)&&reservationActiveAt(r,date,timeMinutes(time))&&r.arrived);
+   if(hit){openGuestCountModal(hit);return;}
+  }
   if(status!=='available'){
    alert('Table '+id+' is not available at the selected date and time. Please choose an available table.');
    return;
