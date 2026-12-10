@@ -172,7 +172,6 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
    <div id="mergedTableOverlays" aria-hidden="true"></div>
   </div>
  </section>
-  <div class="muted" style="margin-top:12px">Available tables · 1–49</div>
   <div id="availableList"></div>
  </section>
 
@@ -332,7 +331,7 @@ function renderAvailableTables(){
   .filter(t=>/^\\d+$/.test(t.id)&&Number(t.id)>=1&&Number(t.id)<=49)
   .filter(t=>people<=t.max&&!reservationConflicts(t.id,date,time))
   .sort((a,b)=>Number(a.id)-Number(b.id));
- $('availableList').innerHTML=options.length?options.map(t=>`<div class="table-option"><div><strong>Table ${esc(t.id)}</strong><div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div></div><button class="btn small green" data-pick-table="${esc(t.id)}">Select</button></div>`).join(''):'<div class="empty">No available tables from 1 to 49 match this search.</div>';
+ $('availableList').innerHTML=options.length?options.map(t=>`<div class="table-option"><div><strong>Table ${esc(t.id)}</strong><div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div></div><button class="btn small green" data-pick-table="${esc(t.id)}">Select</button></div>`).join(''):'';
  $('availableList').querySelectorAll('[data-pick-table]').forEach(b=>b.onclick=()=>{const table=b.dataset.pickTable;$('availabilityPanel').classList.add('hidden');openForm(false,null,{table,date,time,people});});
 }
 function tableStatus(table,date,time){
