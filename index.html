@@ -188,8 +188,8 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   <form id="reservationForm" class="grid">
    <div id="guestField"><label for="guest">Guest name *</label><input id="guest" required placeholder="Guest name"></div>
    <div id="phoneField"><label for="phone">Phone number *</label><input id="phone" required inputmode="tel" placeholder="07XXXXXXXX"></div>
-   <div><label for="resDate">Date *</label><input id="resDate" type="date" required></div>
-   <div><label for="time">Time *</label><select id="time" required aria-label="Choose reservation time"></select></div>
+   <div id="dateField"><label for="resDate">Date *</label><input id="resDate" type="date" required></div>
+   <div id="timeField"><label for="time">Time *</label><select id="time" required aria-label="Choose reservation time"></select></div>
    <div><label for="people">Number of guests *</label><input id="people" type="number" min="1" max="100" value="2" required></div>
    <div><label for="table">Table (optional)</label><input id="table" placeholder="e.g. 12"></div>
    <div class="wide"><label for="notes">Notes (optional)</label><textarea id="notes" rows="2" placeholder="Special requests, occasion, etc."></textarea></div>
@@ -298,7 +298,9 @@ function openForm(walk=false,r=null,defaults={}){
  $('phoneField').classList.toggle('hidden',walkInMode);
  $('guest').value=walkInMode?'Walk In':(r?.guest||'');$('guest').readOnly=walkInMode;
  $('phone').value=walkInMode?'':(r?.phone||'');$('phone').required=!walkInMode;
- $('resDate').value=r?.date||defaults.date||selectedDate;$('time').value=r?.time||(walkInMode?currentLocalTime():(defaults.time||'19:00'));
+ $('dateField').classList.toggle('hidden',walkInMode);$('timeField').classList.toggle('hidden',walkInMode);
+ $('resDate').required=!walkInMode;$('time').required=!walkInMode;
+ $('resDate').value=r?.date||defaults.date||(walkInMode?today():selectedDate);$('time').value=r?.time||(walkInMode?currentLocalTime():(defaults.time||'19:00'));
  $('people').value=r?.people||defaults.people||2;
  $('table').value=r?.table||defaults.table||'';$('table').dataset.manual=(r?.table||defaults.table)?'true':'false';$('notes').value=r?.notes||'';
  if(!r&&!defaults.table)autoAssignTable();
