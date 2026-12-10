@@ -49,7 +49,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 #formPanel.form-modal{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 28px));max-height:88dvh;overflow-y:auto;margin:0;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9}
 #formPanel.form-modal h3{position:sticky;top:-15px;background:#fff;padding:2px 0 10px;z-index:1}
 @media(max-width:650px){#formPanel.form-modal{width:calc(100vw - 22px);max-height:86dvh;padding:14px}.form-modal-backdrop{background:rgba(15,25,20,.64)}}
-.guest-count-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:100}.guest-count-modal{position:fixed;z-index:101;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 28px));margin:0;padding:20px;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;border-radius:14px;background:#fff}.guest-count-modal h3{margin:0 0 16px}.guest-count-modal input{width:100%;margin-top:7px}.guest-count-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.availability-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:110}.availability-modal-open{display:block!important;position:fixed!important;z-index:111!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(960px,calc(100vw - 24px));max-height:90dvh;overflow:auto;margin:0!important;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;background:#fff}.availability-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.availability-close{font-size:22px;line-height:1;padding:5px 11px;border-radius:8px}.guest-count-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:120}.guest-count-modal{position:fixed;z-index:101;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 28px));margin:0;padding:20px;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;border-radius:14px;background:#fff}.guest-count-modal h3{margin:0 0 16px}.guest-count-modal input{width:100%;margin-top:7px}.guest-count-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
 .legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
 .floor-map{display:grid;gap:10px}
@@ -83,9 +83,6 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 /* Keep area selectors out of the Floor Map; selectors remain in Available Tables. */
 #mapAreaButtons{display:none!important}
 
-body.available-window header,body.available-window .wrap> :not(#availabilityPanel){display:none!important}
-body.available-window .wrap{max-width:900px;margin:18px auto;padding:0 12px}
-body.available-window #availabilityPanel{display:block!important}
 </style>
 </head>
 <body><header><div class="brand"><svg class="brand-mark" viewBox="0 0 52 52" role="img" aria-label="Lulu's Garden original square logo"><rect x="1.5" y="1.5" width="49" height="49" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="14" r="7.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 9.5c4.5-4 11-3 14 2.5 2.5 4.5 1 9.5-3 12.5-4 3-9 1.8-12-2M27 3.5 48.5 25 27 48.5M27 3.5c-1.5 10 7.5 19.5 21.5 21.5M3.5 27 25 48.5M3.5 27c10-1.5 19.5 7.5 21.5 21.5M5 44 20 29" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="brand-copy"><span class="brand-wordmark">LULU’S GARDEN</span><span class="brand-tagline">RESTAURANT &amp; CAFE</span></span></div><div class="online">● Reservation Desk</div></header>
@@ -102,8 +99,9 @@ body.available-window #availabilityPanel{display:block!important}
   <input id="dayPicker" type="date" style="max-width:145px">
  </div>
 
- <section class="panel hidden" id="availabilityPanel">
-  <h3>Available Tables</h3>
+ <div class="availability-backdrop hidden" id="availabilityBackdrop" aria-hidden="true"></div>
+ <section class="panel hidden" id="availabilityPanel" role="dialog" aria-modal="true" aria-labelledby="availabilityTitle">
+  <div class="availability-modal-heading"><h3 id="availabilityTitle">Available Tables</h3><button type="button" class="btn availability-close" id="closeAvailability" aria-label="Close Available Tables">×</button></div>
   <div class="availability-fields">
    <div class="availability-field"><label for="availDate">Date</label><input id="availDate" type="date"></div>
    <div class="availability-field"><label for="availTime">Time</label><select id="availTime" aria-label="Choose available tables time"></select></div>
@@ -373,7 +371,7 @@ function renderMergedTables(date,time){
   });
   if(hit){
    const status=hit.arrived?'arrived':(String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved');
-   const el=document.createElement('div');el.className='merged-overlay '+status;
+   const el=document.createElement('div');el.className='merged-overlay '+status;el.dataset.mergedTable=g.id;el.style.pointerEvents='auto';el.style.cursor='pointer';el.setAttribute('role','button');el.setAttribute('tabindex','0');
    el.textContent=g.label||g.id.replace(/\+/g,' + ');
    el.style.setProperty('--mx',g.x+'%');el.style.setProperty('--my',g.y+'%');
    el.style.setProperty('--mw',g.w+'%');el.style.setProperty('--mh',g.h+'%');
@@ -413,28 +411,17 @@ onValue(reservationsRef,snapshot=>{
 
 $('newBtn').onclick=()=>openForm();
 $('walkBtn').onclick=()=>openForm(true);
-const availableWindowMode=new URLSearchParams(location.search).get('view')==='available';
-$('availableBtn').onclick=()=>{
- if(!availableWindowMode){
-  const url=new URL(location.href);url.searchParams.set('view','available');
-  window.open(url.toString(),'lulusAvailableTables','popup=yes,width=760,height=850,resizable=yes,scrollbars=yes');
-  return;
- }
- const opening=$('availabilityPanel').classList.contains('hidden');
- $('availabilityPanel').classList.toggle('hidden');
- if(opening){$('availDate').value=selectedDate;populateMapTimeOptions();renderFloorMap();renderAvailableTables();$('availabilityPanel').scrollIntoView({behavior:'smooth',block:'start'});}
-};
-if(availableWindowMode){
- document.body.classList.add('available-window');
- $('availabilityPanel').classList.remove('hidden');
- $('availDate').value=selectedDate;
-}
+function openAvailabilityModal(){$('availDate').value=selectedDate;populateMapTimeOptions();renderFloorMap();renderAvailableTables();$('availabilityBackdrop').classList.remove('hidden');$('availabilityPanel').classList.remove('hidden');$('availabilityPanel').classList.add('availability-modal-open');$('closeAvailability').focus();}
+function closeAvailabilityModal(){$('availabilityBackdrop').classList.add('hidden');$('availabilityPanel').classList.add('hidden');$('availabilityPanel').classList.remove('availability-modal-open');}
+$('availableBtn').onclick=openAvailabilityModal;
+$('closeAvailability').onclick=closeAvailabilityModal;
+$('availabilityBackdrop').onclick=closeAvailabilityModal;
 $('plan-wrap');
 let guestCountRecordId=null;
 function openGuestCountModal(record){
  guestCountRecordId=record.id;
  $('seatedGuests').value=Number(record.people||1);
- const savedArrivalTime=record.arrivedAt||currentLocalTime();$('arrivalTime').value=savedArrivalTime;
+ const savedArrivalTime=record.arrivedAt||(record.arrived?currentLocalTime():'');$('arrivalTime').value=savedArrivalTime;
  $('guestCountBackdrop').classList.remove('hidden');
  $('guestCountModal').classList.remove('hidden');
  $('seatedGuests').focus();
@@ -454,8 +441,7 @@ $('guestCountSave').onclick=async()=>{
  const id=guestCountRecordId;
  const arrivalTime=$('arrivalTime').value;
  try{
-  const changes={people:count};
-  if(arrivalTime)changes.arrivedAt=arrivalTime;
+  const changes={people:count,arrivedAt:arrivalTime||null};
   await update(ref(db,'reservations/'+id),changes);
   closeGuestCountModal();
  }catch(error){alert('Could not update guest count: '+error.message);}
@@ -473,28 +459,26 @@ if(planWrap){
   el.setAttribute('aria-label','Select table '+id);
  });
  const chooseMapTable=el=>{
-  const id=el.dataset.mapTable||el.dataset.planTable;
+  const id=el.dataset.mapTable||el.dataset.planTable||el.dataset.mergedTable;
   const date=$('availDate').value||selectedDate;
   const time=$('availTime').value||'19:00';
   const status=tableStatus(id,date,time);
-  if(status==='arrived'){
-   const hit=records.find(r=>r.table&&tablesOverlap(id,r.table)&&reservationActiveAt(r,date,timeMinutes(time))&&r.arrived);
-   if(hit){openGuestCountModal(hit);return;}
-  }
   if(status!=='available'){
-   alert('Table '+id+' is not available at the selected date and time. Please choose an available table.');
+   const hit=records.find(r=>r.table&&tablesOverlap(id,r.table)&&reservationActiveAt(r,date,timeMinutes(time)));
+   if(hit){openGuestCountModal(hit);return;}
+   alert('Reservation details could not be found for table '+id+'.');
    return;
   }
   $('availabilityPanel').classList.add('hidden');
   openForm(false,null,{table:id,date,time,people:2});
  };
  planWrap.addEventListener('click',e=>{
-  const el=e.target.closest('[data-map-table],[data-plan-table]');
+  const el=e.target.closest('[data-map-table],[data-plan-table],[data-merged-table]');
   if(el&&planWrap.contains(el))chooseMapTable(el);
  });
  planWrap.addEventListener('keydown',e=>{
   if(e.key!=='Enter'&&e.key!==' ')return;
-  const el=e.target.closest('[data-map-table],[data-plan-table]');
+  const el=e.target.closest('[data-map-table],[data-plan-table],[data-merged-table]');
   if(el&&planWrap.contains(el)){e.preventDefault();chooseMapTable(el);}
  });
 }
