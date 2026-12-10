@@ -344,6 +344,7 @@ function renderMergedTables(date,time){
  const host=$('mergedTableOverlays');if(!host)return;
  host.innerHTML='';
  const groups=[
+  {id:'1+2+3+4+5+6+7',label:'TABLES 1–7',x:89,y:57,w:19.5,h:51,angle:0},
   {id:'14+15',x:65,y:56.75,w:5.2,h:18.5,angle:0},
   {id:'28+29',x:38,y:52.75,w:5.2,h:18.5,angle:0},
   {id:'38+36',x:16.25,y:25.4,w:15.1,h:5.8,angle:33.3},
@@ -367,7 +368,7 @@ function renderMergedTables(date,time){
   if(hit){
    const status=hit.arrived?'arrived':(String(hit.status||'').toUpperCase()==='WAITING'?'waiting':'reserved');
    const el=document.createElement('div');el.className='merged-overlay '+status;
-   el.textContent=g.id.replace('+',' + ');
+   el.textContent=g.label||g.id.replace(/\+/g,' + ');
    el.style.setProperty('--mx',g.x+'%');el.style.setProperty('--my',g.y+'%');
    el.style.setProperty('--mw',g.w+'%');el.style.setProperty('--mh',g.h+'%');
    el.style.setProperty('--angle',g.angle+'deg');host.appendChild(el);
