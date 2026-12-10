@@ -412,7 +412,7 @@ let guestCountRecordId=null;
 function openGuestCountModal(record){
  guestCountRecordId=record.id;
  $('seatedGuests').value=Number(record.people||1);
- $('arrivalTime').value=record.arrivedAt||'';
+ const savedArrivalTime=record.arrivedAt||currentLocalTime();$('arrivalTime').value=savedArrivalTime;
  $('guestCountBackdrop').classList.remove('hidden');
  $('guestCountModal').classList.remove('hidden');
  $('seatedGuests').focus();
