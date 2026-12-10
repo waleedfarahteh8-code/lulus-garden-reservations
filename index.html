@@ -45,6 +45,10 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .status.cancelled-tag{background:#f9d9d6;color:#9d2922}.status.archived-tag{background:#e5e8e5;color:#4f5a53}.status.waiting-tag{background:#fff0c2;color:#795500}.status.finished-tag{background:#ead0b4;color:#80512d}
 .empty{text-align:center;color:var(--muted);padding:24px}
 .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.form-modal-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.58);z-index:90}
+#formPanel.form-modal{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 28px));max-height:88dvh;overflow-y:auto;margin:0;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9}
+#formPanel.form-modal h3{position:sticky;top:-15px;background:#fff;padding:2px 0 10px;z-index:1}
+@media(max-width:650px){#formPanel.form-modal{width:calc(100vw - 22px);max-height:86dvh;padding:14px}.form-modal-backdrop{background:rgba(15,25,20,.64)}}
 .map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
 .legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
 .floor-map{display:grid;gap:10px}
@@ -178,7 +182,8 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
  </section>
 
  <section class="panel"><h3>Quick Search</h3><input id="search" placeholder="Guest name or phone number"></section>
- <section class="panel hidden" id="formPanel">
+ <div class="form-modal-backdrop hidden" id="formBackdrop"></div>
+ <section class="panel hidden form-modal" id="formPanel" role="dialog" aria-modal="true" aria-labelledby="formTitle">
   <h3 id="formTitle">New Reservation</h3>
   <form id="reservationForm" class="grid">
    <div id="guestField"><label for="guest">Guest name *</label><input id="guest" required placeholder="Guest name"></div>
@@ -297,8 +302,8 @@ function openForm(walk=false,r=null,defaults={}){
  $('people').value=r?.people||defaults.people||2;
  $('table').value=r?.table||defaults.table||'';$('table').dataset.manual=(r?.table||defaults.table)?'true':'false';$('notes').value=r?.notes||'';
  if(!r&&!defaults.table)autoAssignTable();
- $('formPanel').classList.remove('hidden');
- requestAnimationFrame(()=>{$('formPanel').scrollIntoView({behavior:'smooth',block:'start'});if(!walkInMode)$('guest').focus();});
+ $('formPanel').classList.remove('hidden');$('formBackdrop').classList.remove('hidden');
+ requestAnimationFrame(()=>{if(!walkInMode)$('guest').focus();});
 }
 function setAreaButtons(){
  $('areaButtons').querySelectorAll('[data-area]').forEach(b=>b.classList.toggle('active',b.dataset.area===selectedArea));
@@ -422,7 +427,9 @@ if(planWrap){
 }
 ['availDate','availTime','availPeople'].forEach(id=>{ $(id).addEventListener('input',()=>{renderFloorMap();renderAvailableTables();});$(id).addEventListener('change',()=>{renderFloorMap();renderAvailableTables();});});
 $('availDate').addEventListener('input',renderFloorMap);$('availDate').addEventListener('change',renderFloorMap);$('availTime').addEventListener('change',renderFloorMap);
-$('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');editingId=null;};
+$('cancelBtn').onclick=()=>{$('formPanel').classList.add('hidden');$('formBackdrop').classList.add('hidden');editingId=null;};
+$('formBackdrop').onclick=()=>{$('formPanel').classList.add('hidden');$('formBackdrop').classList.add('hidden');editingId=null;};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('formPanel').classList.contains('hidden')){$('formPanel').classList.add('hidden');$('formBackdrop').classList.add('hidden');editingId=null;}});
 $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
 ['resDate','time','people'].forEach(id=>$(id).addEventListener('change',autoAssignTable));
 $('reservationForm').onsubmit=async e=>{
@@ -434,7 +441,7 @@ $('reservationForm').onsubmit=async e=>{
  try{
   if(editingId)await update(ref(db,'reservations/'+editingId),r);
   else await set(push(reservationsRef),r);
-  selectedDate=r.date;$('formPanel').classList.add('hidden');$('reservationForm').reset();editingId=null;render();
+  selectedDate=r.date;$('formPanel').classList.add('hidden');$('formBackdrop').classList.add('hidden');$('reservationForm').reset();editingId=null;render();
  }catch(error){alert('Could not save reservation: '+error.message);}
 };
 window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(false,r);};
