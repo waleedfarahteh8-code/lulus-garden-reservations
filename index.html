@@ -333,6 +333,13 @@ function renderAvailableTables(){
   .sort((a,b)=>Number(a.id)-Number(b.id));
  $('availableList').innerHTML=options.length?options.map(t=>`<div class="table-option"><div><strong>Table ${esc(t.id)}</strong><div class="muted">Capacity: ${t.base===t.max?t.max:t.base+'–'+t.max} guests</div></div><button class="btn small green" data-pick-table="${esc(t.id)}">Select</button></div>`).join(''):'';
  $('availableList').querySelectorAll('[data-pick-table]').forEach(b=>b.onclick=()=>{const table=b.dataset.pickTable;$('availabilityPanel').classList.add('hidden');openForm(false,null,{table,date,time,people});});
+ removeAvailabilityRangeLabel();
+}
+function removeAvailabilityRangeLabel(){
+ const panel=$('availabilityPanel');if(!panel)return;
+ panel.querySelectorAll('*').forEach(el=>{
+  if(el.children.length===0&&/^Available tables\\s*[·•]\\s*1\\s*[–-]\\s*49$/i.test((el.textContent||'').trim()))el.remove();
+ });
 }
 function tableStatus(table,date,time){
  const minute=timeMinutes(time);
