@@ -338,7 +338,9 @@ function renderAvailableTables(){
 function removeAvailabilityRangeLabel(){
  const panel=$('availabilityPanel');if(!panel)return;
  panel.querySelectorAll('*').forEach(el=>{
-  if(el.children.length===0&&/^Available tables\\s*[·•]\\s*1\\s*[–-]\\s*49$/i.test((el.textContent||'').trim()))el.remove();
+  if(el.children.length!==0)return;
+  const label=(el.textContent||'').trim().split(' ').filter(Boolean).join(' ');
+  if(['Available tables · 1–49','Available tables • 1–49','Available tables · 1-49','Available tables • 1-49'].includes(label))el.remove();
  });
 }
 function tableStatus(table,date,time){
