@@ -259,7 +259,7 @@ const tableCatalog = {
   ...[90,91,92].map(id=>({id:String(id),base:4,max:4}))
  ]
 };
-tableCatalog['STEP LEVEL'] = [...tableCatalog.INSIDE.filter(t=>/^[1-7]$/.test(t.id)),{id:'STEP LEVEL (1-7)',base:30,max:30}];
+tableCatalog['STEP LEVEL'] = [...tableCatalog.INSIDE.filter(t=>/^[1-7]$/.test(t.id)),{id:'STEP LEVEL (1-7)',base:20,max:40}];
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function timeMinutes(v){const raw=String(v||'00:00').trim();const m=raw.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);if(!m)return 0;let h=Number(m[1]),min=Number(m[2]);if(m[3]){const ap=m[3].toUpperCase();h=h%12+(ap==='PM'?12:0);}return h*60+min;}
