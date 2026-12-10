@@ -49,7 +49,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 #formPanel.form-modal{position:fixed;z-index:91;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 28px));max-height:88dvh;overflow-y:auto;margin:0;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9}
 #formPanel.form-modal h3{position:sticky;top:-15px;background:#fff;padding:2px 0 10px;z-index:1}
 @media(max-width:650px){#formPanel.form-modal{width:calc(100vw - 22px);max-height:86dvh;padding:14px}.form-modal-backdrop{background:rgba(15,25,20,.64)}}
-.availability-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:110}.availability-modal-open{display:block!important;position:fixed!important;z-index:111!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(960px,calc(100vw - 24px));max-height:90dvh;overflow:auto;margin:0!important;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;background:#fff}.availability-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.availability-close{font-size:22px;line-height:1;padding:5px 11px;border-radius:8px}.guest-count-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:120}.guest-count-modal{position:fixed;z-index:121;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 28px));margin:0;padding:20px;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;border-radius:14px;background:#fff}.guest-count-modal h3{margin:0 0 16px}.guest-count-modal input{width:100%;margin-top:7px}.guest-count-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.availability-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:110}.availability-modal-open{display:block!important;position:fixed!important;z-index:111!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(960px,calc(100vw - 24px));max-height:90dvh;overflow:auto;margin:0!important;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;background:#fff}.availability-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.availability-close{font-size:22px;line-height:1;padding:5px 11px;border-radius:8px}.guest-count-backdrop{position:fixed;inset:0;background:rgba(15,25,20,.62);z-index:120}.guest-count-modal{position:fixed;z-index:121;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 28px));margin:0;padding:20px;box-shadow:0 18px 55px #0005;border:1px solid #d8ded9;border-radius:14px;background:#fff}.guest-count-modal h3{margin:0 0 16px}.guest-count-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.guest-count-header h3{margin:0}.guest-details-menu{position:absolute;right:14px;top:54px;z-index:5;min-width:165px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px #0002;border-radius:10px;padding:5px}.guest-details-menu button{display:block;width:100%;text-align:left;border:0;background:#fff;padding:10px;border-radius:7px;color:var(--ink);font:inherit;font-size:13px}.guest-details-menu button:hover{background:#f0f4f0}.guest-count-modal input{width:100%;margin-top:7px}.guest-count-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .map-legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:var(--muted)}
 .legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
 .floor-map{display:grid;gap:10px}
@@ -193,7 +193,8 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
  <div class="form-modal-backdrop hidden" id="formBackdrop"></div>
  <div class="guest-count-backdrop hidden" id="guestCountBackdrop"></div>
  <section class="guest-count-modal hidden" id="guestCountModal" role="dialog" aria-modal="true" aria-labelledby="guestCountTitle">
-  <h3 id="guestCountTitle">Table Arrival Details</h3>
+  <div class="guest-count-header"><h3 id="guestCountTitle">Table Arrival Details</h3><button type="button" class="btn small menu-button" id="guestDetailsMenuButton" aria-label="Table actions" aria-haspopup="true" aria-expanded="false">⋮</button></div>
+  <div class="guest-details-menu hidden" id="guestDetailsActionMenu"><button type="button" data-detail-action="move">Move Table</button><button type="button" data-detail-action="finished">Table Finish</button></div>
   <label for="arrivalTime">Arrival Time</label>
   <input id="arrivalTime" type="time" step="60">
   <label for="seatedGuests" style="margin-top:12px">Number of Guests</label>
@@ -434,6 +435,7 @@ $('plan-wrap');
 let guestCountRecordId=null;
 function openGuestCountModal(record){
  guestCountRecordId=record.id;
+ $('guestDetailsActionMenu').classList.add('hidden');$('guestDetailsMenuButton').setAttribute('aria-expanded','false');
  $('seatedGuests').value=Number(record.people||1);
  const savedArrivalTime=record.arrivedAt||'';$('arrivalTime').value=savedArrivalTime;
  $('guestCountBackdrop').classList.remove('hidden');
@@ -444,8 +446,20 @@ function openGuestCountModal(record){
 function closeGuestCountModal(){
  $('guestCountBackdrop').classList.add('hidden');
  $('guestCountModal').classList.add('hidden');
+ $('guestDetailsActionMenu').classList.add('hidden');$('guestDetailsMenuButton').setAttribute('aria-expanded','false');
  guestCountRecordId=null;
 }
+$('guestDetailsMenuButton').onclick=()=>{
+ const menu=$('guestDetailsActionMenu');const opening=menu.classList.contains('hidden');
+ menu.classList.toggle('hidden',!opening);$('guestDetailsMenuButton').setAttribute('aria-expanded',String(opening));
+};
+$('guestDetailsActionMenu').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-detail-action]');if(!button||!guestCountRecordId)return;
+ const action=button.dataset.detailAction,id=guestCountRecordId;
+ $('guestDetailsActionMenu').classList.add('hidden');$('guestDetailsMenuButton').setAttribute('aria-expanded','false');
+ try{await handleAction(action,id);if(action==='finished')closeGuestCountModal();}
+ catch(error){alert('Action failed: '+error.message);}
+});
 $('guestCountCancel').onclick=closeGuestCountModal;
 $('guestCountBackdrop').onclick=closeGuestCountModal;
 $('guestCountSave').onclick=async()=>{
@@ -463,6 +477,7 @@ $('guestCountSave').onclick=async()=>{
 document.addEventListener('keydown',e=>{
  if(e.key!=='Escape')return;
  if(!$('tableChoiceModal').classList.contains('hidden'))closeTableChoice();
+ else if(!$('guestCountModal').classList.contains('hidden')&&!$('guestDetailsActionMenu').classList.contains('hidden')){$('guestDetailsActionMenu').classList.add('hidden');$('guestDetailsMenuButton').setAttribute('aria-expanded','false');}
  else if(!$('guestCountModal').classList.contains('hidden'))closeGuestCountModal();
  else if(!$('availabilityPanel').classList.contains('hidden'))closeAvailabilityModal();
 });
