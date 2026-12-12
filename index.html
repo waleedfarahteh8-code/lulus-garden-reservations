@@ -222,7 +222,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getDatabase, ref, onValue, set, update, push, remove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getDatabase, ref, onValue, set, update, push, remove, forceLongPolling } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDqHYXnLRpTr1FHLx8ReOKB0rJJLHn7eck",
@@ -235,6 +235,8 @@ const firebaseConfig = {
   measurementId: "G-845Q72Y8VJ"
 };
 const app = initializeApp(firebaseConfig);
+// Use long polling to improve compatibility with mobile carrier networks that block or disrupt WebSockets.
+forceLongPolling();
 const db = getDatabase(app);
 const reservationsRef = ref(db, "reservations");
 let firebaseConnected = false;
