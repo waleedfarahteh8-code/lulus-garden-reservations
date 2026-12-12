@@ -35,6 +35,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
 .availability-field label{margin:0;text-align:left}
 .availability-field input,.availability-field select{min-width:0}
 .wide{grid-column:1/-1}.hidden{display:none!important}
+.connection-banner{display:flex;align-items:center;gap:9px;margin:0 0 14px;padding:10px 12px;border:1px solid #d9ded9;border-radius:9px;background:#fff;font-size:13px}.connection-dot{width:9px;height:9px;border-radius:50%;background:#d39b25;flex:none}.connection-banner[data-state="connected"] .connection-dot{background:#27834a}.connection-banner[data-state="offline"] .connection-dot{background:#c43d36}.connection-banner[data-state="checking"] .connection-dot{background:#d39b25}
 .listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .reservation{position:relative;margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:12px}.reservation>.res-actions{grid-column:2;grid-row:1;align-self:start}.reservation>.res-actions .menu-wrap{position:relative}.reservation>.res-actions .action-menu{right:0;top:calc(100% + 4px)}
 .reservation.cancelled{border:2px solid #c94b42;background:#fff5f4}.reservation.arrived{border:2px solid #4b9b62;background:#e8f6eb}.reservation.finished{border:2px solid #2784c7;background:#e7f3fc}.reservation.archived{border:1px solid #b8c0ba;background:#f2f3f2}
@@ -95,6 +96,7 @@ label{font-size:13px;font-weight:650;color:#46524b;display:block;margin:0 0 6px}
   <button class="btn" id="walkBtn">Walk In</button>
   <button class="btn green" id="availableBtn">Available Tables</button>
  </div>
+ <div id="connectionBanner" class="connection-banner" data-state="checking" role="status" aria-live="polite"><span class="connection-dot"></span><span id="connectionMessage">Connecting to reservations database…</span></div>
  <div class="datebar">
   <button id="prevDay" aria-label="Previous day">‹</button>
   <strong id="dateLabel"></strong>
@@ -235,6 +237,19 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const reservationsRef = ref(db, "reservations");
+let firebaseConnected = false;
+let connectionEverConfirmed = false;
+function setConnectionState(state,message){
+ const banner=$("connectionBanner");
+ if(!banner)return;
+ banner.dataset.state=state;
+ $("connectionMessage").textContent=message;
+}
+onValue(ref(db,".info/connected"),snapshot=>{
+ firebaseConnected=snapshot.val()===true;
+ if(firebaseConnected){connectionEverConfirmed=true;setConnectionState("connected","Connected to reservations database — live sync is active.");}
+ else setConnectionState("offline",connectionEverConfirmed?"Connection to reservations database lost. Check your internet connection.":"Connecting to reservations database…");
+},error=>setConnectionState("offline","Could not check the reservations database connection: "+error.message));
 const $ = id => document.getElementById(id);
 const today = () => {
   const d = new Date();
@@ -419,7 +434,7 @@ onValue(reservationsRef,snapshot=>{
  const data=snapshot.val()||{};
  records=Object.entries(data).map(([id,r])=>({...r,id}));
  render();
-},error=>alert('Firebase connection error: '+error.message));
+},error=>setConnectionState("offline","Could not load reservations: "+error.message));
 
 $('newBtn').onclick=()=>openForm();
 $('walkBtn').onclick=()=>openForm(true);
@@ -525,15 +540,36 @@ $('table').addEventListener('input',()=>{$('table').dataset.manual='true';});
 ['resDate','time','people'].forEach(id=>$(id).addEventListener('change',autoAssignTable));
 $('reservationForm').onsubmit=async e=>{
  e.preventDefault();
+ const saveButton=$("reservationForm").querySelector('button[type="submit"]');
+ if(saveButton.disabled)return;
+ if(!firebaseConnected){alert("No connection to the reservations database. Please reconnect and try again.");return;}
+ saveButton.disabled=true;
+ const originalSaveLabel=saveButton.textContent;
+ saveButton.textContent="Saving…";
  const old=editingId?records.find(x=>x.id===editingId):null;
  const r={...(old||{}),guest:walkInMode?'Walk In':$('guest').value.trim(),phone:walkInMode?'':$('phone').value.trim(),date:$('resDate').value,time:$('time').value,people:Number($('people').value),table:$('table').value.trim(),notes:$('notes').value.trim(),arrived:old?.arrived||(walkInMode&&!old),...(walkInMode&&!old?{arrivedAt:currentLocalTime()}:{}),walkIn:old?!!old.walkIn:walkInMode};
  if(old?.status)r.status=old.status;
  if(r.table&&reservationConflicts(r.table,r.date,r.time,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
  try{
-  if(editingId)await update(ref(db,'reservations/'+editingId),r);
-  else await set(push(reservationsRef),r);
+  const writePromise=editingId?update(ref(db,'reservations/'+editingId),r):set(push(reservationsRef),r);
+  let waitTimer;
+  const timeoutPromise=new Promise((_,reject)=>{waitTimer=setTimeout(()=>reject(new Error("SAVE_STILL_PENDING")),15000);});
+  await Promise.race([writePromise,timeoutPromise]);
+  clearTimeout(waitTimer);
+  setConnectionState("connected","Reservation saved successfully.");
   selectedDate=r.date;$('formPanel').classList.add('hidden');$('formBackdrop').classList.add('hidden');$('reservationForm').reset();editingId=null;render();
- }catch(error){alert('Could not save reservation: '+error.message);}
+ }catch(error){
+  if(error.message==="SAVE_STILL_PENDING"){
+   setConnectionState("checking","Reservation save is taking longer than expected. Do not submit it again yet; waiting for Firebase response.");
+   alert("الحفظ لسه قيد الانتظار. لا تضغط حفظ مرة ثانية حالياً حتى نتأكد إذا وصل الحجز لقاعدة البيانات.");
+  }else{
+   setConnectionState("offline","Reservation could not be saved: "+error.message);
+   alert("Could not save reservation: "+error.message);
+  }
+ }finally{
+  saveButton.disabled=false;
+  saveButton.textContent=originalSaveLabel;
+ }
 };
 window.editRecord=id=>{const r=records.find(x=>x.id===id);if(r)openForm(false,r);};
 window.markArrived=async id=>{const r=records.find(x=>x.id===id);if(!r)return;const next=!r.arrived;const arrivedAt=next?currentLocalTime():null;await update(ref(db,'reservations/'+id),next?{arrived:true,arrivedAt}:{arrived:false,arrivedAt:null});r.arrived=next;if(next)r.arrivedAt=arrivedAt;else delete r.arrivedAt;render();};
