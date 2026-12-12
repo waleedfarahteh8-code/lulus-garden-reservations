@@ -552,20 +552,21 @@ $('reservationForm').onsubmit=async e=>{
  if(r.table&&reservationConflicts(r.table,r.date,r.time,editingId)){alert('This table is already reserved during that time. Please choose another table or time.');return;}
  try{
   const writePromise=editingId?update(ref(db,'reservations/'+editingId),r):set(push(reservationsRef),r);
-  let waitTimer;
-  const timeoutPromise=new Promise((_,reject)=>{waitTimer=setTimeout(()=>reject(new Error("SAVE_STILL_PENDING")),15000);});
-  await Promise.race([writePromise,timeoutPromise]);
-  clearTimeout(waitTimer);
+  let saveWaitTimer;
+  let saveWaitNoticeShown=false;
+  saveWaitTimer=setTimeout(()=>{
+   saveWaitNoticeShown=true;
+   setConnectionState("checking","Reservation save is taking longer than expected. Still waiting for Firebase; do not submit again.");
+   alert("الحفظ تأخر أكثر من المعتاد. الطلب ما زال قيد الانتظار؛ لا تضغط حفظ مرة ثانية. سأنتظر رد قاعدة البيانات.");
+  },15000);
+  await writePromise;
+  clearTimeout(saveWaitTimer);
   setConnectionState("connected","Reservation saved successfully.");
   selectedDate=r.date;$('formPanel').classList.add('hidden');$('formBackdrop').classList.add('hidden');$('reservationForm').reset();editingId=null;render();
  }catch(error){
-  if(error.message==="SAVE_STILL_PENDING"){
-   setConnectionState("checking","Reservation save is taking longer than expected. Do not submit it again yet; waiting for Firebase response.");
-   alert("الحفظ لسه قيد الانتظار. لا تضغط حفظ مرة ثانية حالياً حتى نتأكد إذا وصل الحجز لقاعدة البيانات.");
-  }else{
-   setConnectionState("offline","Reservation could not be saved: "+error.message);
-   alert("Could not save reservation: "+error.message);
-  }
+  clearTimeout(saveWaitTimer);
+  setConnectionState("offline","Reservation could not be saved: "+error.message);
+  alert("Could not save reservation: "+error.message);
  }finally{
   saveButton.disabled=false;
   saveButton.textContent=originalSaveLabel;
